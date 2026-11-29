@@ -519,8 +519,29 @@ function validate_geometry(
 			end
 		end
 	end
+	for outer in eachindex(assertions), inner in (outer + 1):lastindex(assertions)
+		for left in assertions[outer].constituents
+			for right in assertions[inner].constituents
+				projected_overlaps(left.span, right.span) || continue
+				reject(
+					item, pass, "structural_conflict",
+					"a $(left.name) of one node overlaps a $(right.name) of another node",
+				)
+			end
+		end
+	end
+	nodes_may_nest(pass.node_type) && return nothing
+	for outer in assertions, inner in assertions
+		outer === inner && continue
+		if projected_covers(outer.span, inner.span)
+			reject(item, pass, "structural_conflict", "a node lies inside another node")
+		end
+	end
 	return nothing
 end
+
+nodes_may_nest(::Union{Nothing, NodeType}) = true
+nodes_may_nest(::CitedForm) = false
 
 function target_block!(
 	harness::Harness, record::ExaminationRecord, pass::PassDefinition,
