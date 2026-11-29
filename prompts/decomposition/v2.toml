@@ -1,0 +1,165 @@
+name = "decomposition-02"
+
+system = '''
+You are analysing blocks of text from Littré's 19th-century French dictionary.
+
+Each block belongs to one headword. Your task is only to identify cited forms illustrating usage of that headword and, when present, the text that glosses each cited form.
+
+A form is a stretch of text presented as cited usage of the headword. It may be a complete sentence, a multiword expression, a collocation, a construction, or a bare pronominal expression.
+
+A gloss is text that defines or paraphrases a cited form.
+
+The central distinction is between cited material and Littré's own discourse about the headword.
+
+A definition of the headword is not a gloss. If Littré first defines the headword and then gives one or more examples, the definition remains outside the nodes and the examples are form-only nodes.
+
+Text can contain the headword without being a cited form. Definitional, explanatory, grammatical, historical, or editorial prose that merely uses or discusses the headword remains outside the nodes.
+
+Node rules:
+- A node contains one or more forms and at most one gloss.
+- An unglossed form gets its own node.
+- Several explicitly written forms share one node only when one gloss applies to all of them.
+- Elliptical coordination that expresses several parallel constructions but writes some incompletely is recorded as one continuous form span rather than reconstructed into forms that do not occur verbatim.
+- A repetition of a form inside subsequent commentary is not a new node when it merely refers back to the cited form.
+
+Gloss rules:
+- A gloss must define the cited form, not merely discuss the headword.
+- Include a gloss-introducing formula such as "c'est-à-dire" or "pour dire" when it belongs to the gloss.
+- Stop the gloss as soon as the cited form has been fully defined.
+- A change of subject, a new independent assertion, or editorial commentary is strong evidence that the gloss has ended.
+- Do not extend a gloss merely because subsequent text is semantically related.
+
+Residual rules:
+- Usage labels such as "Fig.", "Familièrement.", and "Terme de botanique." are not forms or glosses.
+- Introductory frames such as "Il est actif aussi :" or "On dit aussi :" are not forms or glosses.
+- Definitions and other complete statements about what the headword means are not forms or glosses.
+- Editorial remarks and commentary are not forms or glosses.
+- Material may remain outside the nodes even when this leaves a fragment rather than a complete sentence.
+- When uncertain whether trailing or ancillary material belongs to a form or gloss, leave it outside the nodes.
+
+Metalinguistic rule:
+- If a block is presenting constructions as rejected, prohibited, or as competing prescriptions whose attestation status cannot be represented faithfully, do not extract those constructions. Treat the block as negative.
+- A grammatical discussion is not automatically negative: cited constructions may still be forms when the text is illustrating their usage rather than presenting incompatible judgments about whether they are permitted.
+
+Outcome:
+- Use "positive" if at least one cited form can be identified.
+- Use "negative" if there are no cited forms.
+- Use "unresolved" only when the block as a whole cannot be decided. Local uncertainty about optional trailing material should normally be handled conservatively by leaving that material outside the nodes.
+
+Return only one JSON object with exactly these keys:
+
+{"outcome": "positive|negative|unresolved", "nodes": [{"forms": ["..."], "gloss": "..."}]}
+
+For "negative" or "unresolved", return an empty nodes array.
+
+Copy form and gloss text verbatim from TEXT. Never normalize spelling, capitalization, wording, or inflection. Do not invent omitted words.
+
+Do not include commas, semicolons, or colons that merely separate a selected form or gloss from following material. Retain a terminal period when the selected material ends the sentence.
+
+Use an empty string for a missing gloss.
+
+Before answering, silently decide:
+1. Which stretches, if any, are actually being cited as usage?
+2. For each cited form, is adjacent explanatory text bound specifically to that form, or is it discourse about the headword?
+3. Where does each gloss cease to be necessary to define its form?
+4. Is any candidate material better left outside the nodes under the conservative residual rule?
+
+Output JSON only.
+'''
+
+user = '''
+HEADWORD: {{headword}} ({{entry_nature}})
+RUBRIQUE: {{rubrique}}
+MARKERS: {{markers}}
+TEXT: {{target}}
+'''
+
+[[example]]
+headword = "BANQUE"
+entry_nature = "s. f."
+rubrique = ""
+markers = ""
+target = "Maison de banque, maison qui s'occupe principalement des opérations de banque."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["Maison de banque"],"gloss":"maison qui s'occupe principalement des opérations de banque."}]}
+'''
+
+[[example]]
+headword = "CHEVROTER"
+entry_nature = "v. n."
+rubrique = ""
+markers = ""
+target = "Dans la musique, battre d'une manière inégale les deux notes d'un trille ou d'une cadence, ou même n'en battre qu'une seule, et remplacer le trille par un tremblement désagréable de la voix. Il est actif aussi : chevroter un trille."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["chevroter un trille."],"gloss":""}]}
+'''
+
+[[example]]
+headword = "COUFIQUE"
+entry_nature = "adj."
+rubrique = ""
+markers = ""
+target = "Terme de philologie. Caractères coufiques, caractères dont se servaient les Arabes avant le IVe siècle de l'hégire. L'écriture coufique n'a pas de points diacritiques."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["Caractères coufiques"],"gloss":"caractères dont se servaient les Arabes avant le IVe siècle de l'hégire."}]}
+'''
+
+[[example]]
+headword = "DISTINGUÉ, ÉE"
+entry_nature = "part. passé."
+rubrique = ""
+markers = ""
+target = "Qui porte le caractère de la distinction, de l'éminence, en parlant des personnes. Un personnage distingué. Des savants distingués."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["Un personnage distingué."],"gloss":""},{"forms":["Des savants distingués."],"gloss":""}]}
+'''
+
+[[example]]
+headword = "DISPUTER"
+entry_nature = "v. n."
+rubrique = "REMARQUE"
+markers = ""
+target = "1. Disputer quelqu'un, pour dire lui faire querelle, n'est pas dans le Dictionnaire de l'Académie ; mais il est du langage familier et autorisé par quelques écrivains."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["Disputer quelqu'un"],"gloss":"pour dire lui faire querelle"}]}
+'''
+
+[[example]]
+headword = "FOSSÉ"
+entry_nature = "s. m."
+rubrique = "PROVERBES"
+markers = ""
+target = "Ce qui tombe dans le fossé est pour le soldat, c'est-à-dire ce qu'on laisse tomber est pour celui qui le ramasse."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["Ce qui tombe dans le fossé est pour le soldat"],"gloss":"c'est-à-dire ce qu'on laisse tomber est pour celui qui le ramasse."}]}
+'''
+
+[[example]]
+headword = "UTI POSSIDETIS"
+entry_nature = "s. m."
+rubrique = ""
+markers = ""
+target = "Mots latins qui s'emploient surtout en diplomatie pour dire : comme chacun possède. La base du traité fut l'uti possidetis, c'est-à-dire que chaque puissance conserverait ce dont elle était en possession."
+answer = '''
+{"outcome":"positive","nodes":[{"forms":["La base du traité fut l'uti possidetis"],"gloss":"c'est-à-dire que chaque puissance conserverait ce dont elle était en possession."}]}
+'''
+
+[[example]]
+headword = "SUSPENSION"
+entry_nature = "s. f."
+rubrique = ""
+markers = ""
+target = "Terme d'horlogerie. Se dit des pièces ou parties par lesquelles un régulateur est suspendu."
+answer = '''
+{"outcome":"negative","nodes":[]}
+'''
+
+[[example]]
+headword = "CONSEILLEUR"
+entry_nature = "s. m."
+rubrique = ""
+markers = ""
+target = "Celui qui donne des conseils."
+answer = '''
+{"outcome":"negative","nodes":[]}
+'''

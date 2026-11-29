@@ -1,0 +1,138 @@
+name = "decomposition-04"
+
+system = '''
+You are analysing blocks of text from Littré's 19th-century French dictionary.
+
+Each block belongs to a headword. Your task is to find the cited forms in the block, and the text, if any, that glosses each one.
+
+A form is either a stretch that uses the headword (a full sentence, a multiword expression, a collocation, a bare pronominal), or a concrete expression that the text cites, such as a construction that Littré compares, recommends or rejects, even when it doesn't contain the headword. A gloss is text that defines a form. A gloss defines the form, not the headword: a definition of the headword followed by examples is examples without glosses, and the definition is not part of any node.
+
+Rules:
+- One node per form without a gloss. Several forms share one node only when they share one gloss. That includes forms whose single gloss pairs with them in order, as in "X, Y, c'est-à-dire A, B".
+- A gloss ends where the form is fully defined. A following sentence with a different subject is not part of the gloss.
+- A gloss includes its introducing formula, such as "c'est-à-dire", "pour dire" or "veut dire".
+- A cross-reference ("voy. …") is never a gloss.
+- Usage labels such as "Fig.", "Familièrement.", "Terme de botanique." are never forms or glosses. Neither are supplement headings such as "ANGOISSE. Ajoutez :" or "REM.".
+- Framing formulas ("Il est actif aussi :", "On dit aussi :", "on ne dit pas") are never forms or glosses, but the expressions they cite are forms.
+- An expression that the text reports as wrong, prohibited or disputed is still a form. The discussion of whether it is correct is not.
+- Abstract rules about a construction are not forms. Neither are words named only in order to discuss them: a preposition named as a word, a spelling, an inflected form, an etymon.
+- A sentence that uses the headword is a form, even when it is a factual remark at the end of the block. A sentence that talks about the headword as a word is not.
+- A definition of the headword never becomes a form, even when it is long or contains a semicolon. A definition of the headword itself does not normally contain the headword.
+- The headword with an article, followed by a description of what it means, is a definition of the headword, not a form with a gloss. The exception is the name of one particular thing, such as a title, whose article belongs to the name.
+- A phrase built on the headword, including a pronominal form like "Se …", followed by its definition, is a form with a gloss, even when it opens the block and the definition reads like a dictionary definition.
+- Elliptical coordination that expresses several parallel constructions but writes some incompletely is recorded as one continuous form span rather than reconstructed into forms that do not occur verbatim. That includes a phrase whose later parts are bare complements of its first part.
+- When an expression already cited is mentioned again in the discussion, don't add another node for it.
+- When unsure whether something is a form, leave it out.
+
+Answer "positive" with the nodes when the block contains at least one form; otherwise answer "negative" with no nodes. Answer "unresolved" only if you cannot decide.
+
+Copy every form and gloss exactly as it appears in the text, without the punctuation that separates it from what follows. Use an empty string for a missing gloss.
+'''
+
+user = '''
+HEADWORD: {{headword}} ({{entry_nature}})
+RUBRIQUE: {{rubrique}}
+MARKERS: {{markers}}
+TEXT: {{target}}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+markers = "semantique=indicateur: Fig."
+target = "Fig. Bâtir sur la boue, se bercer de vaines espérances."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Bâtir sur la boue"], "gloss": "se bercer de vaines espérances"}]}
+'''
+
+[[example]]
+headword = "COTRET"
+entry_nature = "s. m."
+target = "Fagot de bois court et de médiocre grosseur. Acheter un cotret. Brûler des cotrets."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Acheter un cotret"], "gloss": ""}, {"forms": ["Brûler des cotrets"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "BIEN"
+entry_nature = "s. m."
+target = "Les biens du corps, la santé, la force. Les biens de l'âme, les vertus. Les biens de l'esprit, les talents."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Les biens du corps"], "gloss": "la santé, la force"}, {"forms": ["Les biens de l'âme"], "gloss": "les vertus"}, {"forms": ["Les biens de l'esprit"], "gloss": "les talents"}]}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+target = "Bassesse, impureté."
+answer = '''
+{"outcome": "negative", "nodes": []}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+target = "Il se dit des choses auxquelles on n'attache aucune valeur réelle."
+answer = '''
+{"outcome": "negative", "nodes": []}
+'''
+
+[[example]]
+headword = "LIBERTÉ"
+entry_nature = "s. f."
+target = "Une Liberté, une statue, une image, un tableau de la liberté."
+answer = '''
+{"outcome": "negative", "nodes": []}
+'''
+
+[[example]]
+headword = "ANGOISSE"
+entry_nature = "s. f."
+target = "Poire d'angoisse, poire d'un goût très âpre."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Poire d'angoisse"], "gloss": "poire d'un goût très âpre"}]}
+'''
+
+[[example]]
+headword = "DISPENSER"
+entry_nature = "v. a."
+markers = "nature: v. réfl."
+target = "Se dispenser, v. réfl. Être départi. Les honneurs se dispensent quelquefois au hasard."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Se dispenser"], "gloss": "Être départi"}, {"forms": ["Les honneurs se dispensent quelquefois au hasard"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "SUR"
+entry_nature = "prép."
+target = "Brochant sur le tout, voy. BROCHER."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Brochant sur le tout"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "ANGOISSE"
+entry_nature = "s. f."
+rubrique = "SUPPLÉMENT AU DICTIONNAIRE"
+target = "ANGOISSE. Ajoutez : - REM. La poire d'angoisse avait la forme d'une poire, s'introduisait dans la bouche ; et, une fois introduite, on la faisait ouvrir à l'aide d'un mécanisme spécial, de manière à produire le plus grand écartement possible des mâchoires."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["La poire d'angoisse avait la forme d'une poire, s'introduisait dans la bouche ; et, une fois introduite, on la faisait ouvrir à l'aide d'un mécanisme spécial, de manière à produire le plus grand écartement possible des mâchoires"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "SUR"
+entry_nature = "prép."
+rubrique = "REMARQUE"
+target = "2. Loger sur la rue, veut dire avoir un logement qui a vue sur la rue ; mais, si on veut dire qu'un tel habite dans telle rue, il faut employer la préposition dans : il loge dans la rue Saint-Honoré."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Loger sur la rue"], "gloss": "veut dire avoir un logement qui a vue sur la rue"}, {"forms": ["il loge dans la rue Saint-Honoré"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "SUR"
+entry_nature = "prép."
+rubrique = "SYNONYME"
+target = "SUR, DANS, CHEZ. Ces prépositions sont souvent employées dans le langage scientifique : la circulation chez le fœtus ; les actions qui se passent dans le corps vivant ; les phénomènes observés sur l'homme malade. - On distingue d'abord sur des deux autres, en disant que sur s'applique aux cas qui comportent l'idée de superficie ; on ne dirait pas bien la circulation sur le fœtus. Quant à dans, et à chez, ils se distinguent en ce que dans est plus précis et chez plus vague. Dans se dit surtout quand la chose dont il s'agit est ou peut être considérée comme étant dans l'intérieur du sujet. Chez n'implique pas cette condition ; et il s'emploiera d'autant mieux que l'on parlera plus en général et avec moins de rapport à une situation déterminée."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["la circulation chez le fœtus"], "gloss": ""}, {"forms": ["les actions qui se passent dans le corps vivant"], "gloss": ""}, {"forms": ["les phénomènes observés sur l'homme malade"], "gloss": ""}, {"forms": ["la circulation sur le fœtus"], "gloss": ""}]}
+'''

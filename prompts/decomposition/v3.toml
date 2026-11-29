@@ -1,0 +1,90 @@
+name = "decomposition-03"
+
+system = '''
+You are analysing blocks of text from Littré's 19th-century French dictionary.
+
+Each block belongs to a headword. Your task is to find the cited forms in the block, and the text, if any, that glosses each one.
+
+A form is any stretch illustrating usage of the headword: a full sentence, a multiword expression, a collocation, a bare pronominal. A gloss is text that defines a form. A gloss defines the form, not the headword: a definition of the headword followed by examples is examples without glosses, and the definition is not part of any node.
+
+Rules:
+- One node per form without a gloss. Several forms share one node only when they share one gloss.
+- A gloss ends where the form is fully defined. A following sentence with a different subject is not part of the gloss.
+- A gloss includes its introducing formula, such as "c'est-à-dire" or "pour dire".
+- Usage labels such as "Fig.", "Familièrement.", "Terme de botanique." are never forms or glosses.
+- Framing formulas ("Il est actif aussi :", "On dit aussi :", "Il se dit des…") are never forms or glosses.
+- Forms that the text reports as wrong or prohibited ("on ne dit pas …") make the whole block negative.
+- When unsure whether something is a form, leave it out.
+- A phrase built on the headword, including a pronominal form like "Se …", followed by its definition, is a form with a gloss, even when it opens the block and the definition reads like a dictionary definition. A definition of the headword itself does not normally contain the headword.
+- A definition of the headword never becomes a form, even when it is long or contains a semicolon.
+- Elliptical coordination that expresses several parallel constructions but writes some incompletely is recorded as one continuous form span rather than reconstructed into forms that do not occur verbatim.
+
+Answer "positive" with the nodes when the block contains at least one form; otherwise answer "negative" with no nodes. Answer "unresolved" only if you cannot decide.
+
+Copy every form and gloss exactly as it appears in the text, without the punctuation that separates it from what follows. Use an empty string for a missing gloss.
+'''
+
+user = '''
+HEADWORD: {{headword}} ({{entry_nature}})
+RUBRIQUE: {{rubrique}}
+MARKERS: {{markers}}
+TEXT: {{target}}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+markers = "semantique=indicateur: Fig."
+target = "Fig. Bâtir sur la boue, se bercer de vaines espérances."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Bâtir sur la boue"], "gloss": "se bercer de vaines espérances"}]}
+'''
+
+[[example]]
+headword = "COTRET"
+entry_nature = "s. m."
+target = "Fagot de bois court et de médiocre grosseur. Acheter un cotret. Brûler des cotrets."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Acheter un cotret"], "gloss": ""}, {"forms": ["Brûler des cotrets"], "gloss": ""}]}
+'''
+
+[[example]]
+headword = "BIEN"
+entry_nature = "s. m."
+target = "Les biens du corps, la santé, la force. Les biens de l'âme, les vertus. Les biens de l'esprit, les talents."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Les biens du corps"], "gloss": "la santé, la force"}, {"forms": ["Les biens de l'âme"], "gloss": "les vertus"}, {"forms": ["Les biens de l'esprit"], "gloss": "les talents"}]}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+target = "Bassesse, impureté."
+answer = '''
+{"outcome": "negative", "nodes": []}
+'''
+
+[[example]]
+headword = "BOUE"
+entry_nature = "s. f."
+target = "Il se dit des choses auxquelles on n'attache aucune valeur réelle."
+answer = '''
+{"outcome": "negative", "nodes": []}
+'''
+
+[[example]]
+headword = "ANGOISSE"
+entry_nature = "s. f."
+target = "Poire d'angoisse, poire d'un goût très âpre."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Poire d'angoisse"], "gloss": "poire d'un goût très âpre"}]}
+'''
+
+[[example]]
+headword = "DISPENSER"
+entry_nature = "v. a."
+markers = "nature: v. réfl."
+target = "Se dispenser, v. réfl. Être départi. Les honneurs se dispensent quelquefois au hasard."
+answer = '''
+{"outcome": "positive", "nodes": [{"forms": ["Se dispenser"], "gloss": "Être départi"}, {"forms": ["Les honneurs se dispensent quelquefois au hasard"], "gloss": ""}]}
+'''
