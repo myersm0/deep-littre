@@ -19,7 +19,8 @@ function settings()
 		"--patches"
 			default = joinpath(repository_root, "patches", "patches.toml")
 		"--gold-root"
-			default = joinpath(repository_root, "benchmark", "gold", "development")
+			help = "default benchmark/gold/<role>, taking the role from the manifest"
+			default = nothing
 	end
 
 	return parse_args(specification)
@@ -329,7 +330,13 @@ function main()
 	)
 	corpus = Census.census(documents)
 
-	gold_dir = joinpath(arguments["gold-root"], sample_id)
+	gold_dir = joinpath(
+		something(
+			arguments["gold-root"],
+			joinpath(repository_root, "benchmark", "gold", manifest["role"]),
+		),
+		sample_id,
+	)
 	mkpath(gold_dir)
 	store = Adjudication.Store(gold_dir)
 	harness = Adjudication.Harness(documents, corpus, store)

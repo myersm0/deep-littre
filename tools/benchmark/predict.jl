@@ -22,31 +22,41 @@ function settings()
 			required = true
 		"--model"
 			required = true
+		"--backend"
+			help = "ollama or anthropic"
+			default = "ollama"
 		"--output"
 			help = "run directory; default <sample_dir>/predictions/<prompt>__<model>"
 			default = nothing
 		"--endpoint"
-			default = "http://localhost:11434/api/chat"
+			help = "default: the backend's usual address"
+			default = nothing
 		"--temperature"
+			help = "ollama only"
 			arg_type = Float64
 			default = 0.0
 		"--seed"
+			help = "ollama only"
 			arg_type = Int
 			default = 0
 		"--context-length"
-			help = "Ollama num_ctx"
+			help = "ollama only: num_ctx"
 			arg_type = Int
 			default = 8192
 		"--max-answer-tokens"
-			help = "Ollama num_predict"
+			help = "including any thinking; default 1024 for ollama, 16000 for anthropic"
 			arg_type = Int
-			default = 1024
+			default = nothing
 		"--timeout"
 			help = "seconds to wait for one answer, including loading the model"
 			arg_type = Float64
 			default = 1800.0
 		"--think"
-			help = "on, off, or model-default; off skips a thinking model's reasoning"
+			help = "ollama only: on, off, low, medium, high, or model-default; " *
+				"gpt-oss takes only the levels"
+			default = "model-default"
+		"--effort"
+			help = "anthropic only: low, medium, high, xhigh, max, or model-default"
 			default = "model-default"
 		"--limit"
 			help = "stop after this many items; 0 runs them all"
@@ -365,15 +375,15 @@ function decision(::Positive, answer::ProposedAnswer, target::AbstractString)
 	)
 end
 
-# ===== talking to Ollama =====
+# ===== talking to the model =====
 
-const think_settings = Dict("model-default" => nothing, "on" => true, "off" => false)
+struct Ollama end
+struct Anthropic end
 
-function think_setting(name::AbstractString)
-	haskey(think_settings, name) ||
-		error("--think must be one of $(join(sort(collect(keys(think_settings))), ", "))")
-	return think_settings[name]
-end
+const backends = Dict("ollama" => Ollama(), "anthropic" => Anthropic())
+
+backend_name(::Ollama) = "ollama"
+backend_name(::Anthropic) = "anthropic"
 
 function patient_downloader()::Downloads.Downloader
 	downloader = Downloads.Downloader()
@@ -386,47 +396,17 @@ const downloader = patient_downloader()
 
 struct ModelReply
 	content::String
+	thinking::String
+	stop_reason::String
+	hit_token_limit::Bool
 	prompt_tokens::Int
+	cache_write_tokens::Int
+	cache_read_tokens::Int
 	answer_tokens::Int
 end
 
-function request_body(arguments, messages)::String
-	body = Dict{String, Any}(
-		"model" => arguments["model"],
-		"messages" => messages,
-		"stream" => false,
-		"format" => answer_schema,
-		"options" => Dict(
-			"temperature" => arguments["temperature"],
-			"seed" => arguments["seed"],
-			"num_ctx" => arguments["context-length"],
-			"num_predict" => arguments["max-answer-tokens"],
-		),
-	)
-	think = think_setting(arguments["think"])
-	isnothing(think) || (body["think"] = think)
-	return JSON.json(body)
-end
-
-function ask_model(arguments, messages)::ModelReply
-	output = IOBuffer()
-	Downloads.request(
-		arguments["endpoint"];
-		method = "POST",
-		headers = ["Content-Type" => "application/json"],
-		input = IOBuffer(request_body(arguments, messages)),
-		output = output,
-		timeout = arguments["timeout"],
-		downloader = downloader,
-	)
-	reply = JSON.parse(String(take!(output)))
-	haskey(reply, "error") && error("ollama: $(reply["error"])")
-	return ModelReply(
-		reply["message"]["content"],
-		get(reply, "prompt_eval_count", 0),
-		get(reply, "eval_count", 0),
-	)
-end
+include("ollama.jl")
+include("anthropic.jl")
 
 # ===== the run =====
 
@@ -471,27 +451,22 @@ model_tag(model::AbstractString) = replace(model, r"[^A-Za-z0-9._-]" => "_")
 
 prompt_tag(prompt::Prompt) = replace(prompt.name, r"[^A-Za-z0-9._@-]" => "_")
 
-function run_header(arguments, manifest, prompt::Prompt)::Dict{String, Any}
-	return Dict(
+function run_header(backend, arguments, manifest, prompt::Prompt)::Dict{String, Any}
+	common = Dict{String, Any}(
 		"sample_id" => manifest["sample_id"],
 		"pass" => manifest["pass"],
 		"pass_version" => manifest["pass_version"],
 		"model" => arguments["model"],
-		"endpoint" => arguments["endpoint"],
-		"temperature" => arguments["temperature"],
-		"seed" => arguments["seed"],
-		"context_length" => arguments["context-length"],
-		"max_answer_tokens" => arguments["max-answer-tokens"],
-		"think" => arguments["think"],
 		"prompt_name" => prompt.name,
 		"prompt_path" => relpath(abspath(prompt.path), repository_root),
 		"prompt_sha256" => prompt.sha256,
-		"decision_procedure" => decision_procedure(arguments, prompt),
+		"decision_procedure" => decision_procedure(backend, arguments, prompt),
 	)
+	return merge(common, backend_settings(backend, arguments))
 end
 
-decision_procedure(arguments, prompt::Prompt) =
-	"ollama/$(arguments["model"])/$(prompt.name)"
+decision_procedure(backend, arguments, prompt::Prompt) =
+	"$(backend_name(backend))/$(arguments["model"])/$(prompt.name)"
 
 function open_run!(run_dir::AbstractString, header::Dict{String, Any})
 	mkpath(run_dir)
@@ -519,6 +494,33 @@ function open_run!(run_dir::AbstractString, header::Dict{String, Any})
 end
 
 const not_attempted = ("transport_error",)
+
+function priced_responses(responses_path::AbstractString)
+	isfile(responses_path) || return Dict{String, Any}[]
+	responses = JSON.parse.(filter(!isempty, readlines(responses_path)))
+	return filter(response -> !isnothing(get(response, "cost_usd", nothing)), responses)
+end
+
+run_cost(responses_path) =
+	sum(response -> response["cost_usd"], priced_responses(responses_path); init = 0.0)
+
+function report_cost(responses_path::AbstractString)
+	responses = priced_responses(responses_path)
+	isempty(responses) && return nothing
+	total = run_cost(responses_path)
+	tokens(name) = sum(response -> response[name], responses)
+	println(
+		"\ncost \$$(round(total; digits = 2)) over $(length(responses)) answers, ",
+		"\$$(round(total / length(responses); digits = 4)) each",
+	)
+	println(
+		"tokens: $(tokens("prompt_tokens")) uncached input, ",
+		"$(tokens("cache_write_tokens")) cache writes, ",
+		"$(tokens("cache_read_tokens")) cache reads, ",
+		"$(tokens("answer_tokens")) output including thinking",
+	)
+	return nothing
+end
 
 function finished_items(run_dir::AbstractString)::Set{String}
 	path = joinpath(run_dir, "responses.jsonl")
@@ -553,9 +555,9 @@ struct Attempt
 	reply::Union{Nothing, ModelReply}
 end
 
-function attempt(arguments, prompt, harness, pass, item)::Attempt
+function attempt(backend, arguments, prompt, harness, pass, item)::Attempt
 	reply = try
-		ask_model(arguments, conversation(prompt, item))
+		ask_model(backend, arguments, conversation(prompt, item))
 	catch failure
 		failure isa InterruptException && rethrow()
 		return Attempt("transport_error", sprint(showerror, failure), nothing, nothing)
@@ -564,12 +566,13 @@ function attempt(arguments, prompt, harness, pass, item)::Attempt
 		answer = parse_answer(reply.content)
 		record = Adjudication.commit!(
 			harness, pass, item, decision(answer.outcome, answer, item.projection.text);
-			decision_procedure = decision_procedure(arguments, prompt),
+			decision_procedure = decision_procedure(backend, arguments, prompt),
 		)
 		return Attempt("committed", "", record, reply)
 	catch failure
-		failure isa UnusableAnswer &&
-			return Attempt("unusable_answer", failure.reason, nothing, reply)
+		failure isa UnusableAnswer && return Attempt(
+			"unusable_answer", unusable_detail(failure, reply), nothing, reply,
+		)
 		failure isa UnlocatedText && return Attempt(
 			"unlocated_text", "$(failure.label) $(repr(failure.text))", nothing, reply,
 		)
@@ -579,10 +582,20 @@ function attempt(arguments, prompt, harness, pass, item)::Attempt
 	end
 end
 
+function unusable_detail(failure::UnusableAnswer, reply::ModelReply)::String
+	reply.hit_token_limit || return failure.reason
+	return "$(failure.reason); stopped at the token limit " *
+		"($(reply.answer_tokens) tokens, $(length(reply.thinking)) characters of thinking)"
+end
+
 outcome_name(::Nothing) = nothing
 outcome_name(record::Adjudication.ExaminationRecord) = String(record.outcome)
 
-function response_line(sample_item::SampleItem, attempt::Attempt, seconds::Float64)
+item_cost(::Nothing, reply) = nothing
+item_cost(prices::Prices, ::Nothing) = nothing
+item_cost(prices::Prices, reply::ModelReply) = reply_cost(prices, reply)
+
+function response_line(sample_item::SampleItem, attempt::Attempt, seconds, cost)
 	reply = attempt.reply
 	return JSON.json(Dict(
 		"item_id" => sample_item.item_id,
@@ -594,7 +607,12 @@ function response_line(sample_item::SampleItem, attempt::Attempt, seconds::Float
 		"seconds" => round(seconds; digits = 2),
 		"prompt_tokens" => isnothing(reply) ? 0 : reply.prompt_tokens,
 		"answer_tokens" => isnothing(reply) ? 0 : reply.answer_tokens,
+		"cache_write_tokens" => isnothing(reply) ? 0 : reply.cache_write_tokens,
+		"cache_read_tokens" => isnothing(reply) ? 0 : reply.cache_read_tokens,
+		"cost_usd" => cost,
+		"stop_reason" => isnothing(reply) ? nothing : reply.stop_reason,
 		"content" => isnothing(reply) ? nothing : reply.content,
+		"thinking" => isnothing(reply) ? nothing : reply.thinking,
 	))
 end
 
@@ -607,7 +625,12 @@ function skipped_line(sample_item::SampleItem, status::AbstractString)
 	))
 end
 
-function report_progress(sample_item, total, attempt, seconds, done, remaining, started)
+spending_note(::Nothing) = ""
+spending_note(spent::Float64) = "  \$$(round(spent; digits = 2)) spent"
+
+function report_progress(
+	sample_item, total, attempt, seconds, done, remaining, started, spent,
+)
 	elapsed_minutes = (time() - started) / 60
 	rate = done / max(elapsed_minutes, 1e-9)
 	label = something(outcome_name(attempt.record), attempt.status)
@@ -616,6 +639,7 @@ function report_progress(sample_item, total, attempt, seconds, done, remaining, 
 		"$(lpad(round(seconds; digits = 1), 6)) s  ",
 		"$(round(rate; digits = 1)) items/min  ",
 		"eta $(round(Int, remaining / rate)) min",
+		spending_note(spent),
 	)
 	isempty(attempt.detail) || println("    ", first(attempt.detail, 160))
 	return nothing
@@ -634,7 +658,15 @@ function main()
 	pass.pass_version == manifest["pass_version"] ||
 		error("sample was drawn under $(pass.pass) v$(manifest["pass_version"])")
 
-	think_setting(arguments["think"])
+	backend = get(backends, arguments["backend"], nothing)
+	isnothing(backend) &&
+		error("--backend must be one of $(join(sort(collect(keys(backends))), ", "))")
+	arguments["endpoint"] = something(arguments["endpoint"], default_endpoint(backend))
+	arguments["max-answer-tokens"] = something(
+		arguments["max-answer-tokens"], default_answer_tokens(backend),
+	)
+	check_settings(backend, arguments)
+	prices = model_prices(backend, arguments["model"])
 	prompt = read_prompt(arguments["prompt"])
 	run_dir = something(
 		arguments["output"],
@@ -643,7 +675,7 @@ function main()
 			"$(prompt_tag(prompt))__$(model_tag(arguments["model"]))",
 		),
 	)
-	open_run!(run_dir, run_header(arguments, manifest, prompt))
+	open_run!(run_dir, run_header(backend, arguments, manifest, prompt))
 	records_path = joinpath(run_dir, "records.jsonl")
 	responses_path = joinpath(run_dir, "responses.jsonl")
 
@@ -663,6 +695,7 @@ function main()
 	println("model $(arguments["model"]), prompt $(prompt.name)")
 	println("run: $(run_dir)\n")
 
+	spent = isnothing(prices) ? nothing : run_cost(responses_path)
 	started = time()
 	for (done, sample_item) in enumerate(pending)
 		block = get(harness.blocks, sample_item.anchor, nothing)
@@ -684,7 +717,7 @@ function main()
 		end
 
 		item_started = time()
-		result = attempt(arguments, prompt, harness, pass, item)
+		result = attempt(backend, arguments, prompt, harness, pass, item)
 		seconds = time() - item_started
 
 		if result.status in not_attempted
@@ -694,13 +727,16 @@ function main()
 		if !isnothing(result.record)
 			append_line(records_path, record_line(result.record))
 		end
-		append_line(responses_path, response_line(sample_item, result, seconds))
+		cost = item_cost(prices, result.reply)
+		isnothing(cost) || (spent += cost)
+		append_line(responses_path, response_line(sample_item, result, seconds, cost))
 		report_progress(
 			sample_item, length(items), result, seconds,
-			done, length(pending) - done, started,
+			done, length(pending) - done, started, spent,
 		)
 	end
 
+	isnothing(prices) || report_cost(responses_path)
 	println("\nrun: $(run_dir)")
 	return nothing
 end
