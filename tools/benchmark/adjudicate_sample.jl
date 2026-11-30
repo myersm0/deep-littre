@@ -178,6 +178,9 @@ function residual_texts(target::AbstractString, node_ranges)
 	return filter(!isempty, pieces)
 end
 
+projected_span(target::AbstractString, span) =
+	Adjudication.ProjectedSpan(first(span), nextind(target, last(span)))
+
 function read_forms(target::AbstractString, ranges)
 	forms = UnitRange{Int}[]
 	while true
@@ -203,9 +206,9 @@ function author_structure(pass, item)
 		node = minimum(first, extent):maximum(last, extent)
 		push!(node_ranges, node)
 		push!(selections, Adjudication.FormSelection(
-			SubString(target, node),
-			[SubString(target, form) for form in forms],
-			isnothing(gloss) ? nothing : SubString(target, gloss),
+			projected_span(target, node),
+			[projected_span(target, form) for form in forms],
+			isnothing(gloss) ? nothing : projected_span(target, gloss),
 		))
 		confirm("  another node? [y/N] ") || break
 	end
