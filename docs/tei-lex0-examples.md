@@ -407,11 +407,13 @@ because it states that the pipeline has not settled a classification. That infor
 
 Status: **provisional, v0.4**.
 
-The decomposition pass marks stretches of a block as cited forms of the headword, and the text, if any, that glosses each. It asserts nothing about what kind of thing a form/gloss pair is. Promotion of some pairs to `<entry type="relatedEntry">` or `<entry type="homonymicEntry">` is a later stage. These shapes are the default carrier: the weakest honest claim, chosen so that an unrun later stage degrades to under-claiming rather than to error.
+The decomposition pass marks stretches of a block as cited forms, and the text, if any, that glosses each. A form is a stretch that uses the headword, or a concrete string the text cites, which can be a construction Littré reports as wrong. It asserts nothing about what kind of thing a form/gloss pair is, or whether it is acceptable. Promotion of some pairs to `<entry type="relatedEntry">` or `<entry type="homonymicEntry">` is a later stage. These shapes are the default carrier: the weakest honest claim, chosen so that an unrun later stage degrades to under-claiming rather than to error.
 
 A **gloss** defines the form. A **definition** defines the headword. `<gloss>` is permitted inside `cit` and `<def>` is not, so the schema keeps the two apart on its own.
 
 In this carrier, `cit/@type="example"` means *cited form pending promotion*, not *illustrative example proper*. `cit/@type` is a closed list — `cognate`, `cognateSet`, `etymon`, `example`, `translation`, `translationEquivalent` — and `example` is the only admissible wrapper for a glossed phrase. The type value does almost no work; the meaning is carried by the presence of `<gloss>` and by the schema's refusal of `<def>` in this position. Do not read the label as a claim that the material is an example.
+
+That matters more now that rejected constructions are forms. Under this carrier, AMBITION's `l'ambition de la gloire`, which Laveaux rejects, would come out in the same shape as an ordinary example. Until the later stage can say which forms are rejected, a block that discusses whether a construction is correct should not be rendered as though its forms were plain usage. Whether that means a neutral inline element such as `<seg type="form">` or holding such blocks back is open.
 
 ### 16.1 Form with gloss: BANQUE
 
@@ -503,9 +505,21 @@ A gloss ends where the form is fully defined. COUFIQUE reads:
 
 > Terme de philologie. Caractères coufiques, caractères dont se servaient les Arabes avant le IVe siècle de l'hégire. L'écriture coufique n'a pas de points diacritiques.
 
-`caractères dont se servaient les Arabes avant le IVe siècle de l'hégire` defines `Caractères coufiques` completely, so the gloss is over. The sentence after it predicates a property of a different nominal and is neither gloss nor cited form; it stays as prose in the parent sense.
+`caractères dont se servaient les Arabes avant le IVe siècle de l'hégire` defines `Caractères coufiques` completely, so the gloss is over. The sentence after it uses the headword, so it is a cited form without a gloss. It's a complete sentence, so its period stays inside `<quote>` (see 16.6):
 
-Littré's glosses are appositive noun phrases; his unattributed examples are bare fragments. An independent declarative with a finite verb has the shape of neither, which is the usable signal.
+```xml
+<sense xml:id="coufique.1">
+  <cit type="example">
+    <form type="phrase"><orth>Caractères coufiques</orth></form><pc>,</pc>
+    <gloss>caractères dont se servaient les Arabes avant le IVe siècle de l'hégire</gloss><pc>.</pc>
+  </cit>
+  <cit type="example"><quote>L'écriture coufique n'a pas de points diacritiques.</quote></cit>
+</sense>
+```
+
+The label `Terme de philologie.` is left out here, because how a label is separated from the residual next to it is a separate question.
+
+Littré's glosses are appositive noun phrases. An independent declarative with a finite verb doesn't have the shape of a gloss, so it never continues one. Whether it's a cited form depends on whether it uses the headword or only mentions it. A remark that doesn't use the headword, like LAINE's `Ces deux locutions ont vieilli.`, stays as prose in the parent sense. Whether a cited sentence is an illustration or an encyclopedic remark is left to the later stage.
 
 ### 16.6 Punctuation
 

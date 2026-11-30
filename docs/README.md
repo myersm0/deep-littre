@@ -30,4 +30,4 @@ These describe how the v0.4 campaign builds and measures adjudications.
 
 - [`campaign/benchmark-regime.md`](campaign/benchmark-regime.md): per-pass ground truth, sample frames and roles, provenance, contamination, and evaluation priorities.
 - [`campaign/decomposition-guidance.md`](campaign/decomposition-guidance.md): versioned adjudication guidance for the `decomposition` pass.
-- [`campaign/decomposition-notes.md`](campaign/decomposition-notes.md): samples drawn so far, the two-stage design, and open questions.
+- [`campaign/decomposition-notes.md`](campaign/decomposition-notes.md): samples drawn so far, model results, how model output is to be accepted, the two-stage design, and open questions.
