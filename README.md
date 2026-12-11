@@ -153,11 +153,14 @@ The test suite needs no source data and no build of its own.
 ```
 src/          the five pipeline stages, each with its own README
 bin/          run_pipeline, report, validate_lex0, release
-docs/         architecture and TEI Lex-0 specifications
+docs/         architecture, TEI Lex-0 specifications, classification campaign
 data/         normalization tables, TEI header, recorded judgments
 patches/      corrections to the source XML
 test/         suite plus a 25-entry development corpus
 vendor/       jing and the pinned TEI Lex-0 v0.9.5 schema
+prompts/      prompts for the classification passes
+tools/        benchmark tools for the classification campaign
+benchmark/    samples and hand-authored gold for measuring classification methods
 ```
 
 ## Source data

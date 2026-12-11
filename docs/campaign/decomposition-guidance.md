@@ -1,6 +1,6 @@
 # Decomposition: adjudication guidance
 
-Guidance version 4, 2026-12-06. Records authored under this text should say `human/decomposition-guidance@4` in `decision_procedure`. The gold of `decomposition_development_002`, `decomposition_protected` and `decomposition_protected_002` was authored under version 3; *Changes from earlier versions*, at the end, lists what an older record is most likely to get wrong.
+Guidance version 4, 2026-12-06. Records authored under this text should say `human/decomposition-guidance@4` in `decision_procedure`. The gold of `decomposition_development_002`, `decomposition_development_004` and `decomposition_development_005` (the last two drawn as `decomposition_protected` and `decomposition_protected_002`) was authored under version 3 and rechecked against this version. *Changes from earlier versions*, at the end, lists what an older record is most likely to get wrong.
 
 A revision that would change an answer bumps the guidance version, not the pass version. See *Experiment provenance* in [`benchmark-regime.md`](benchmark-regime.md).
 
