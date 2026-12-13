@@ -62,7 +62,7 @@ Five local models and Claude Opus were tried on 002 under prompt v3. qwen2.5:72b
 
 Both qwens were run over the whole population under `decomposition-03`. They agreed on 80.2% of blocks, against 87% on 002, and most of the disagreement was in positive blocks. Those runs follow version 1 of the guidance and are superseded.
 
-Two lessons from prompt development still hold. Rules that tell a model to leave material out have repeatedly cost recall without gaining precision: `decomposition-04` wrote version 3 out as sixteen rules, most of them exclusions, and lost qwen2.5 six true positives. And a longer prompt does worse with the local models: giving them every rule at once was tried more than once, and `decomposition-06` adds only about 57 words to `decomposition-05`, which was about as long as qwen2.5 tolerated.
+Two lessons from prompt development still hold. Rules that tell a model to leave material out have repeatedly cost recall without gaining precision: `decomposition-04` wrote version 3 out as sixteen rules, most of them exclusions, and lost qwen2.5 six true positives. And a longer prompt tends to degrade performance with the local models.
 
 ### `decomposition-06` on the rechecked gold
 
@@ -93,7 +93,7 @@ With thinking on, temperature 0.6 and seed 20261206, qwen3.5:35b erred on 17 of 
 
 ### Claude Opus
 
-Opus has been the reference throughout, and with `decomposition-06` it is still the most accurate model. Its errors are of kinds judged tolerable: back-references marked again (FAIRE, TIRER), DAMNÉ's elliptical coordination split, a stated relation taken as a form or gloss (PIERRE, TOURBE), PHRYGIEN's gloss run past `;`, and AJOUPA's supplement etymology. It isn't used for the population, because the pair's agreed answers are about as accurate (see *Accepting model output*), and a method built on open weights can be reproduced from the release.
+Opus's `decomposition-06` is still the most accurate model. Its errors are of kinds judged tolerable: back-references marked again (FAIRE, TIRER), DAMNÉ's elliptical coordination split, a stated relation taken as a form or gloss (PIERRE, TOURBE), PHRYGIEN's gloss run past `;`, and AJOUPA's supplement etymology.
 
 `score.jl` counts node, form and gloss precision and recall only on items where both the gold and the prediction are positive. A prompt that loses a positive item also loses that item's nodes from the count, so the denominators differ from run to run. Compare methods on exact output and positive recall instead.
 
