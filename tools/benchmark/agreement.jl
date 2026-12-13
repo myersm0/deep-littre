@@ -7,6 +7,7 @@ const repository_root = normpath(joinpath(@__DIR__, "..", ".."))
 
 include("annotation.jl")
 include("scoring.jl")
+include("rules.jl")
 
 function settings()
 	specification = ArgParseSettings()
@@ -29,6 +30,10 @@ function settings()
 			help = "disagreements written to samples.txt for each category"
 			arg_type = Int
 			default = 20
+		"--rules"
+			help = "set aside blocks that a by-rule negative decides, " *
+				"whatever either run answered"
+			action = :store_true
 		"--cross-sample"
 			help = "allow a run over another sample of the same pass, matching blocks " *
 				"by file and surface hash; that sample must be under benchmark/samples/"
@@ -208,11 +213,30 @@ struct Comparison
 	category::String
 end
 
-function compare(members, targets, runs, matching)
+function read_rule_inputs(sample_dir::AbstractString)::Dict{String, RuleInput}
+	inputs = Dict{String, RuleInput}()
+	for line in eachline(joinpath(sample_dir, "surfaces.jsonl"))
+		isempty(strip(line)) && continue
+		surface = JSON.parse(line)
+		inputs[surface["item_id"]] = RuleInput(surface)
+	end
+	return inputs
+end
+
+decided_by_rule(::Nothing, member::Member) = false
+decided_by_rule(inputs::Dict{String, RuleInput}, member::Member) =
+	!isnothing(deciding_rule(inputs[member.item_id]))
+
+function compare(members, targets, runs, matching, rule_inputs)
 	labels = [run.label for run in runs]
 	comparisons = Comparison[]
 	not_run = 0
+	by_rule = 0
 	for member in members
+		if decided_by_rule(rule_inputs, member)
+			by_rule += 1
+			continue
+		end
 		predictions = Prediction[
 			prediction(member, run.records, run.responses) for run in runs
 		]
@@ -228,7 +252,7 @@ function compare(members, targets, runs, matching)
 			category(predictions..., labels, target, matching),
 		))
 	end
-	return comparisons, not_run
+	return comparisons, not_run, by_rule
 end
 
 # ===== summary =====
@@ -303,7 +327,9 @@ function print_kinds(io::IO, comparisons)
 	return nothing
 end
 
-function print_summary(io::IO, sample_id, runs, comparisons, not_run, matching_name)
+function print_summary(
+	io::IO, sample_id, runs, comparisons, not_run, by_rule, matching_name,
+)
 	println(io, "$(sample_id), $(matching_name) span matching\n")
 	width = maximum(run -> length(run.label), runs)
 	for run in runs
@@ -312,7 +338,8 @@ function print_summary(io::IO, sample_id, runs, comparisons, not_run, matching_n
 	end
 	println(
 		io, "\n  compared $(length(comparisons)); ",
-		"$(not_run) not finished by both runs\n",
+		"$(not_run) not finished by both runs; ",
+		"$(by_rule) decided by rule and set aside\n",
 	)
 	print_categories(io, comparisons)
 	print_kinds(io, comparisons)
@@ -389,12 +416,15 @@ function main()
 		for (directory, header, label) in
 			zip(directories, headers, run_labels(directories, headers))
 	]
-	comparisons, not_run = compare(members, read_targets(sample_dir), runs, matching)
+	rule_inputs = arguments["rules"] ? read_rule_inputs(sample_dir) : nothing
+	comparisons, not_run, by_rule = compare(
+		members, read_targets(sample_dir), runs, matching, rule_inputs,
+	)
 
 	output = something(arguments["output"], joinpath(sample_dir, "agreement"))
 	mkpath(output)
 	summary = sprint(
-		print_summary, manifest["sample_id"], runs, comparisons, not_run,
+		print_summary, manifest["sample_id"], runs, comparisons, not_run, by_rule,
 		arguments["matching"],
 	)
 	print(summary)

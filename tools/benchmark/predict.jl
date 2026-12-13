@@ -39,6 +39,14 @@ function settings()
 			help = "ollama only"
 			arg_type = Int
 			default = 0
+		"--retries"
+			help = "further attempts after an authoring failure"
+			arg_type = Int
+			default = 1
+		"--retry-temperature"
+			help = "ollama only: temperature of further attempts, each with the next seed"
+			arg_type = Float64
+			default = 0.6
 		"--context-length"
 			help = "ollama only: num_ctx"
 			arg_type = Int
@@ -407,6 +415,26 @@ end
 
 include("ollama.jl")
 include("anthropic.jl")
+include("rules.jl")
+
+function attempt_arguments(::Ollama, arguments, number::Int)
+	number == 1 && return arguments
+	return merge(arguments, Dict{String, Any}(
+		"temperature" => arguments["retry-temperature"],
+		"seed" => arguments["seed"] + number - 1,
+	))
+end
+
+attempt_arguments(::Anthropic, arguments, number::Int) = arguments
+
+attempt_provenance(::Ollama, arguments, number::Int) = Dict{String, Any}(
+	"attempt" => number,
+	"temperature" => arguments["temperature"],
+	"seed" => arguments["seed"],
+)
+
+attempt_provenance(::Anthropic, arguments, number::Int) =
+	Dict{String, Any}("attempt" => number)
 
 # ===== the run =====
 
@@ -495,6 +523,8 @@ end
 
 const not_attempted = ("transport_error",)
 
+const skipped_statuses = ("missing_block", "ineligible", "surface_changed")
+
 function priced_responses(responses_path::AbstractString)
 	isfile(responses_path) || return Dict{String, Any}[]
 	responses = JSON.parse.(filter(!isempty, readlines(responses_path)))
@@ -522,18 +552,39 @@ function report_cost(responses_path::AbstractString)
 	return nothing
 end
 
-function finished_items(run_dir::AbstractString)::Set{String}
+struct ItemProgress
+	settled::Bool
+	failures::Int
+end
+
+const no_progress = ItemProgress(false, 0)
+
+settles(status::AbstractString) = status == "committed" || status in skipped_statuses
+
+function progress_after(earlier::ItemProgress, status::AbstractString)::ItemProgress
+	settles(status) && return ItemProgress(true, earlier.failures)
+	return ItemProgress(earlier.settled, earlier.failures + 1)
+end
+
+function item_progress(run_dir::AbstractString)::Dict{String, ItemProgress}
 	path = joinpath(run_dir, "responses.jsonl")
-	isfile(path) || return Set{String}()
-	finished = Set{String}()
+	progress = Dict{String, ItemProgress}()
+	isfile(path) || return progress
 	for line in eachline(path)
 		isempty(strip(line)) && continue
 		response = JSON.parse(line)
 		response["status"] in not_attempted && continue
-		push!(finished, response["item_id"])
+		item_id = response["item_id"]
+		earlier = get(progress, item_id, no_progress)
+		progress[item_id] = progress_after(earlier, response["status"])
 	end
-	return finished
+	return progress
 end
+
+attempts_allowed(arguments) = 1 + arguments["retries"]
+
+finished(progress::ItemProgress, arguments) =
+	progress.settled || progress.failures >= attempts_allowed(arguments)
 
 function append_line(path::AbstractString, line::AbstractString)
 	open(path, "a") do io
@@ -582,6 +633,14 @@ function attempt(backend, arguments, prompt, harness, pass, item)::Attempt
 	end
 end
 
+function rule_attempt(rule, harness, pass, item)::Attempt
+	record = Adjudication.commit!(
+		harness, pass, item, Adjudication.Decision(:negative);
+		decision_procedure = "rule/$(rule_name(rule))",
+	)
+	return Attempt("committed", "", record, nothing)
+end
+
 function unusable_detail(failure::UnusableAnswer, reply::ModelReply)::String
 	reply.hit_token_limit || return failure.reason
 	return "$(failure.reason); stopped at the token limit " *
@@ -595,9 +654,11 @@ item_cost(::Nothing, reply) = nothing
 item_cost(prices::Prices, ::Nothing) = nothing
 item_cost(prices::Prices, reply::ModelReply) = reply_cost(prices, reply)
 
-function response_line(sample_item::SampleItem, attempt::Attempt, seconds, cost)
+function response_line(
+	sample_item::SampleItem, attempt::Attempt, seconds, cost, provenance,
+)
 	reply = attempt.reply
-	return JSON.json(Dict(
+	return JSON.json(merge(provenance, Dict(
 		"item_id" => sample_item.item_id,
 		"rank" => sample_item.rank,
 		"surface_sha256" => sample_item.surface_sha256,
@@ -613,7 +674,17 @@ function response_line(sample_item::SampleItem, attempt::Attempt, seconds, cost)
 		"stop_reason" => isnothing(reply) ? nothing : reply.stop_reason,
 		"content" => isnothing(reply) ? nothing : reply.content,
 		"thinking" => isnothing(reply) ? nothing : reply.thinking,
-	))
+	)))
+end
+
+function save!(
+	records_path, responses_path, sample_item, attempt, seconds, cost, provenance,
+)
+	isnothing(attempt.record) || append_line(records_path, record_line(attempt.record))
+	append_line(
+		responses_path, response_line(sample_item, attempt, seconds, cost, provenance),
+	)
+	return nothing
 end
 
 function skipped_line(sample_item::SampleItem, status::AbstractString)
@@ -628,8 +699,14 @@ end
 spending_note(::Nothing) = ""
 spending_note(spent::Float64) = "  \$$(round(spent; digits = 2)) spent"
 
+function how_answered(provenance)::String
+	haskey(provenance, "rule") && return "  by rule $(provenance["rule"])"
+	provenance["attempt"] == 1 && return ""
+	return "  attempt $(provenance["attempt"])"
+end
+
 function report_progress(
-	sample_item, total, attempt, seconds, done, remaining, started, spent,
+	sample_item, total, attempt, seconds, done, remaining, started, spent, provenance,
 )
 	elapsed_minutes = (time() - started) / 60
 	rate = done / max(elapsed_minutes, 1e-9)
@@ -640,6 +717,7 @@ function report_progress(
 		"$(round(rate; digits = 1)) items/min  ",
 		"eta $(round(Int, remaining / rate)) min",
 		spending_note(spent),
+		how_answered(provenance),
 	)
 	isempty(attempt.detail) || println("    ", first(attempt.detail, 160))
 	return nothing
@@ -687,12 +765,23 @@ function main()
 	harness = Adjudication.Harness(documents, corpus, Adjudication.Store(mktempdir()))
 
 	items = sample_items(sample_dir)
-	finished = finished_items(run_dir)
-	pending = filter(sample_item -> !(sample_item.item_id in finished), items)
+	progress = item_progress(run_dir)
+	progress_of(sample_item) = get(progress, sample_item.item_id, no_progress)
+	pending = filter(items) do sample_item
+		return !finished(progress_of(sample_item), arguments)
+	end
 	arguments["limit"] > 0 && (pending = first(pending, arguments["limit"]))
-	println("$(manifest["sample_id"]): $(length(finished)) of $(length(items)) done, ",
-		"running $(length(pending))")
+	retrying = count(sample_item -> progress_of(sample_item).failures > 0, pending)
+	println(
+		"$(manifest["sample_id"]): $(length(items) - length(pending)) of ",
+		"$(length(items)) done, running $(length(pending)), ",
+		"$(retrying) of them after a failed attempt",
+	)
 	println("model $(arguments["model"]), prompt $(prompt.name)")
+	println(
+		"up to $(arguments["retries"]) further attempts after an authoring failure, ",
+		"at temperature $(arguments["retry-temperature"])",
+	)
 	println("run: $(run_dir)\n")
 
 	spent = isnothing(prices) ? nothing : run_cost(responses_path)
@@ -716,24 +805,47 @@ function main()
 			continue
 		end
 
-		item_started = time()
-		result = attempt(backend, arguments, prompt, harness, pass, item)
-		seconds = time() - item_started
+		rule = deciding_rule(RuleInput(item))
+		if !isnothing(rule)
+			result = rule_attempt(rule, harness, pass, item)
+			provenance = Dict{String, Any}("rule" => rule_name(rule))
+			save!(
+				records_path, responses_path, sample_item,
+				result, 0.0, nothing, provenance,
+			)
+			report_progress(
+				sample_item, length(items), result, 0.0,
+				done, length(pending) - done, started, spent, provenance,
+			)
+			continue
+		end
 
-		if result.status in not_attempted
-			println("stopping at $(sample_item.item_id): $(result.detail)")
-			break
+		transport_failed = false
+		first_number = progress_of(sample_item).failures + 1
+		for number in first_number:attempts_allowed(arguments)
+			this_attempt = attempt_arguments(backend, arguments, number)
+			item_started = time()
+			result = attempt(backend, this_attempt, prompt, harness, pass, item)
+			seconds = time() - item_started
+			if result.status in not_attempted
+				println("stopping at $(sample_item.item_id): $(result.detail)")
+				transport_failed = true
+				break
+			end
+			cost = item_cost(prices, result.reply)
+			isnothing(cost) || (spent += cost)
+			provenance = attempt_provenance(backend, this_attempt, number)
+			save!(
+				records_path, responses_path, sample_item,
+				result, seconds, cost, provenance,
+			)
+			report_progress(
+				sample_item, length(items), result, seconds,
+				done, length(pending) - done, started, spent, provenance,
+			)
+			result.status == "committed" && break
 		end
-		if !isnothing(result.record)
-			append_line(records_path, record_line(result.record))
-		end
-		cost = item_cost(prices, result.reply)
-		isnothing(cost) || (spent += cost)
-		append_line(responses_path, response_line(sample_item, result, seconds, cost))
-		report_progress(
-			sample_item, length(items), result, seconds,
-			done, length(pending) - done, started, spent,
-		)
+		transport_failed && break
 	end
 
 	isnothing(prices) || report_cost(responses_path)

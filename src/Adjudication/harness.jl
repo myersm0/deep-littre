@@ -701,6 +701,11 @@ function constituent_shape_error(constituents)::Union{Nothing, String}
 	end
 	forms = filter(item -> item.name == "form", constituents)
 	isempty(forms) && return "a form-bearing node needs at least one form"
+	for form in forms, gloss in glosses
+		if projected_overlaps(form.span, gloss.span)
+			return "a form overlaps the gloss of its own node"
+		end
+	end
 	for form in forms
 		if !isnothing(form.value) && isempty(strip(form.value))
 			return "a form value may not be empty"
