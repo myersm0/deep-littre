@@ -339,34 +339,6 @@ function located_nodes(target::AbstractString, nodes::Vector{ProposedNode})
 	return located
 end
 
-function trimmed(
-	target::AbstractString, start::Int, stop::Int,
-)::Union{Nothing, ProjectedSpan}
-	while start < stop && isspace(target[start])
-		start = nextind(target, start)
-	end
-	while stop > start && isspace(target[prevind(target, stop)])
-		stop = prevind(target, stop)
-	end
-	stop > start || return nothing
-	return ProjectedSpan(start, stop)
-end
-
-function residual_spans(
-	target::AbstractString, nodes::Vector{LocatedNode},
-)::Vector{ProjectedSpan}
-	residuals = ProjectedSpan[]
-	position = 1
-	for node in sort(nodes; by = node -> node.span.start_byte)
-		gap = trimmed(target, position, node.span.start_byte)
-		isnothing(gap) || push!(residuals, gap)
-		position = max(position, node.span.end_byte)
-	end
-	gap = trimmed(target, position, ncodeunits(target) + 1)
-	isnothing(gap) || push!(residuals, gap)
-	return residuals
-end
-
 decision(::Negative, answer, target) = Adjudication.Decision(:negative)
 decision(::Unresolved, answer, target) = Adjudication.Decision(:unresolved)
 
@@ -379,7 +351,7 @@ function decision(::Positive, answer::ProposedAnswer, target::AbstractString)
 			Adjudication.FormSelection(node.span, node.forms, node.gloss)
 			for node in nodes
 		],
-		residuals = residual_spans(target, nodes),
+		residuals = Adjudication.residual_spans(target, [node.span for node in nodes]),
 	)
 end
 

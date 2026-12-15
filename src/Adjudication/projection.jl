@@ -282,6 +282,36 @@ function projected_text(projection::ProjectedView, view_span::ViewSpan)::String
 	return projected_text(projection, span)
 end
 
+# ===== what a set of nodes leaves over =====
+
+function trimmed(
+	target::AbstractString, start::Int, stop::Int,
+)::Union{Nothing, ProjectedSpan}
+	while start < stop && isspace(target[start])
+		start = nextind(target, start)
+	end
+	while stop > start && isspace(target[prevind(target, stop)])
+		stop = prevind(target, stop)
+	end
+	stop > start || return nothing
+	return ProjectedSpan(start, stop)
+end
+
+function residual_spans(
+	target::AbstractString, node_spans::Vector{ProjectedSpan},
+)::Vector{ProjectedSpan}
+	residuals = ProjectedSpan[]
+	position = 1
+	for node_span in sort(node_spans; by = span -> span.start_byte)
+		gap = trimmed(target, position, node_span.start_byte)
+		isnothing(gap) || push!(residuals, gap)
+		position = max(position, node_span.end_byte)
+	end
+	gap = trimmed(target, position, ncodeunits(target) + 1)
+	isnothing(gap) || push!(residuals, gap)
+	return residuals
+end
+
 # ===== locating a selection =====
 
 struct SelectionFailure <: Exception

@@ -167,17 +167,6 @@ function confirm(prompt::AbstractString)
 	return startswith(lowercase(strip(readline())), "y")
 end
 
-function residual_texts(target::AbstractString, node_ranges)
-	pieces = String[]
-	position = 1
-	for span in sort(node_ranges; by = first)
-		push!(pieces, String(strip(SubString(target, position:prevind(target, first(span))))))
-		position = nextind(target, last(span))
-	end
-	push!(pieces, String(strip(SubString(target, position:lastindex(target)))))
-	return filter(!isempty, pieces)
-end
-
 projected_span(target::AbstractString, span) =
 	Adjudication.ProjectedSpan(first(span), nextind(target, last(span)))
 
@@ -192,21 +181,28 @@ function read_forms(target::AbstractString, ranges)
 	end
 end
 
+function print_residuals(projection, residuals)
+	isempty(residuals) && return nothing
+	texts = [repr(Adjudication.projected_text(projection, span)) for span in residuals]
+	println("  residual: ", join(texts, ", "))
+	return nothing
+end
+
 function author_structure(pass, item)
 	target = item.projection.text
 	ranges = findall(r"\S+", target)
 	selections = Adjudication.FormSelection[]
-	node_ranges = UnitRange{Int}[]
+	node_spans = Adjudication.ProjectedSpan[]
 
 	while true
 		forms = read_forms(target, ranges)
 		isempty(forms) && break
 		gloss = read_range("  gloss> ", target, ranges)
 		extent = isnothing(gloss) ? forms : vcat(forms, gloss)
-		node = minimum(first, extent):maximum(last, extent)
-		push!(node_ranges, node)
+		node = projected_span(target, minimum(first, extent):maximum(last, extent))
+		push!(node_spans, node)
 		push!(selections, Adjudication.FormSelection(
-			projected_span(target, node),
+			node,
 			[projected_span(target, form) for form in forms],
 			isnothing(gloss) ? nothing : projected_span(target, gloss),
 		))
@@ -214,8 +210,8 @@ function author_structure(pass, item)
 	end
 
 	isempty(selections) && return nothing
-	residuals = residual_texts(target, node_ranges)
-	isempty(residuals) || println("  residual: ", join(map(repr, residuals), ", "))
+	residuals = Adjudication.residual_spans(target, node_spans)
+	print_residuals(item.projection, residuals)
 
 	return Adjudication.Decision(
 		:positive;
