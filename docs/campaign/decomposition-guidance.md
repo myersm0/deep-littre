@@ -1,10 +1,10 @@
 # Decomposition: adjudication guidance
 
-Guidance version 4, 2026-12-06. Records authored under this text should say `human/decomposition-guidance@4` in `decision_procedure`. The gold of `decomposition_development_002`, `decomposition_development_004` and `decomposition_development_005` (the last two drawn as `decomposition_protected` and `decomposition_protected_002`) was authored under version 3 and rechecked against this version. *Changes from earlier versions*, at the end, lists what an older record is most likely to get wrong.
+Guidance version 5, 2026-12-15. It replaces version 4 of 6 December. Records authored under this text should say `human/decomposition-guidance@5` in `decision_procedure`. The gold of `decomposition_development_002`, `decomposition_development_004` and `decomposition_development_005` (the last two drawn as `decomposition_protected` and `decomposition_protected_002`) was authored under version 3 and rechecked against version 4, and the gold of `decomposition_protected_003` was authored under version 4. None of it has yet been rechecked against this version. *Changes from earlier versions*, at the end, lists what an older record is most likely to get wrong.
 
 A revision that would change an answer bumps the guidance version, not the pass version. See *Experiment provenance* in [`benchmark-regime.md`](benchmark-regime.md).
 
-Every example here comes from development material: the development samples, the two retired protected samples, or the test corpus in `test/corpus/`. None comes from a sample that is still protected.
+Every example here comes from development material: the development samples, two of which were drawn as protected samples and later retired, or the test corpus in `test/corpus/`. None comes from a sample that is still protected.
 
 ## The question
 
@@ -94,7 +94,7 @@ When several forms pair, in order, with the parts of one gloss, as in `A, B, c'e
 
 A bare headword can be one of those forms when the text gives it as a shortened alternative of another form. In MOUCHE, `Mouche à miel` and `mouche` share the gloss `abeille.`, so they are one node with two forms, and the following `Élever des mouches.` is a node of its own.
 
-A gloss belongs to one node. Two nodes can't share a gloss, and a node can't sit inside another node's span, its gloss included. The harness rejects both.
+A gloss belongs to one node. Two nodes can't share a gloss, a node can't sit inside another node's span, its gloss included, and a form can't overlap its own node's gloss. The harness rejects all three.
 
 Elliptical coordination is one form. LIVRE's `chanter, accompagner, lire la musique à livre ouvert` expresses three locutions, and only the last is written out in full. The others would need discontiguous spans, which the harness can't express. Record the whole coordinated phrase as a single form, which captures the text verbatim without asserting how it distributes. This isn't the RENVERSÉ shape, where each form is written out and is its own span.
 
@@ -107,6 +107,8 @@ Material that belongs to another pass may sit between a form and its gloss, or b
 ## Glosses
 
 A definition that comes before an example is residual, never the example's gloss, because it defines the headword. LAURÉ reads `Terme de numismatique. Garni, orné de laurier. Tête laurée.`: `Tête laurée.` is a form-only node, and the definition is residual.
+
+A gloss never comes before its form. Text before a form stays residual even when it defines that form rather than the headword; whether such text should become a gloss is left for a later pass through the data.
 
 A gloss span includes its introducing formula: `c'est-à-dire`, `pour dire`, `veut dire`, `synonyme de`, and the like. In SUR's `Loger sur la rue, veut dire avoir un logement qui a vue sur la rue`, the gloss is `veut dire avoir un logement qui a vue sur la rue`. In PLUS's `Anciennement. Pour le plus, synonyme de au plus.`, the gloss is `synonyme de au plus.`, and `au plus` stays inside it, as a use of the headword inside a gloss does. Such a formula makes a gloss only when it attaches to a form. Attached to the headword, it makes a definition: RAVELIN's `Synonyme de demi-lune.` is residual, as ENLEVER's `Il se dit aussi pour accaparer.` is.
 
@@ -128,11 +130,15 @@ A sentence never continues a gloss that has already defined its form, as COUFIQU
 
 ## The headword with a determiner
 
-The headword with an article or a determiner, followed by an apposition that defines it, is a form, and the apposition is its gloss. MASSÉ's `Un massé, masse pâteuse de fer…` and LIBERTÉ's `Une Liberté, une statue, une image, un tableau de la liberté.` are each one node with a form and its gloss, the same shape as BIEN's `Le bien public, l'utilité générale.`
+The headword with an article or another determiner is a form, whether or not anything after it defines it. In FRANÇAIS, `Celui, celle qui est née en France. Un Français. Une Française.` is two form-only nodes, `Un Français.` and `Une Française.`, and the definition before them is residual, as a definition before an example always is.
+
+When an apposition after it defines it, the apposition is its gloss. MASSÉ's `Un massé, masse pâteuse de fer…` and LIBERTÉ's `Une Liberté, une statue, une image, un tableau de la liberté.` are each one node with a form and its gloss, the same shape as BIEN's `Le bien public, l'utilité générale.`
 
 Such a node often amounts to a definition of the headword itself, but sometimes it defines a conventional name or title, as TYPE's `Le Type, édit de l'empereur Constant II…` does. Telling the two apart is for the later stage.
 
-The headword with a determiner and nothing after it to define it isn't a form, and neither is the bare headword, except as a shortened alternative of another form, as in MOUCHE.
+Inside a definition or a gloss, the headword with a determiner stays part of it, as `l'empire romain` stays inside EMPIRE's gloss.
+
+The bare headword isn't a form, because a lookup of the headword already finds it. The exception is a bare headword that the text gives as a shortened alternative of another form, as in MOUCHE.
 
 ## Rejected and disputed constructions
 
@@ -150,9 +156,13 @@ A grammatical remark that cites constructions without rejecting any is positive 
 
 Blocks from the SUPPLÉMENT AU DICTIONNAIRE begin with a heading, `HEADWORD. Ajoutez :` or just `Ajoutez :`, which is residual.
 
-- A block that is only the heading, like FOUET's `FOUET. Ajoutez :`, is negative.
-- A block whose whole addition is an etymology, introduced by `ÉTYM.` after the heading, is negative, with the note `etymology in supplement`. Etymologies outside the supplement aren't in the population at all.
+- A block that is only the heading is negative. The heading can be FOUET's `FOUET. Ajoutez :`, a bare headword like NOËL's `NOËL.`, or a heading with nothing else but labels, like PRATICABLE's `... Terme de décoration de théâtre.... Ajoutez :`.
+- A block whose whole addition is an etymology is negative, with the note `etymology in supplement`. `ÉTYM.` can come after `Ajoutez :` or before it (`X. Ajoutez : - ÉTYM.` or `X. - ÉTYM. Ajoutez :`). If another section, such as `- REM.`, follows the etymology, the addition isn't only an etymology, and that section is decomposed. Etymologies outside the supplement aren't in the population at all.
 - Any other addition is decomposed like an ordinary block. ANGOISSE's `ANGOISSE. Ajoutez : - REM. La poire d'angoisse avait la forme d'une poire, …` is one form-only node, which starts at `La poire`.
+
+## Blocks with nothing to decompose
+
+A block that consists only of labels, such as `Fig.` or `Absolument.`, is negative. So is a block with no text at all, which happens when the block is only a citation, since quotations marked up as citations aren't part of the block.
 
 ## Residual
 
@@ -170,7 +180,7 @@ Selections are token ranges against the displayed target (`2-5`, `5-end`) or lit
 
 A span starts and ends on a token boundary. When an elided word of the frame is attached to a form's first word, as in MARQUER's `On dit aussi qu'un accès de fièvre, d'épilepsie, ne fait que marquer, …`, the form starts with it, at `qu'un`. Select it by token even though a literal substring could start at `un`: the runner widens model spans to whole tokens, and the scorer needs the starts to match. Like a terminal period, this isn't a claim.
 
-Answer `p` only when about to enter at least one form. A positive with no forms records nothing.
+Answer `p` only when about to enter at least one form. A positive with no forms doesn't record anything.
 
 ## Notes on judgment calls
 
@@ -181,7 +191,13 @@ Use these exact wordings in a record's note, so that the cases can be found and 
 
 ## Changes from earlier versions
 
-A record authored under version 3 is most likely to be wrong in one of these ways:
+A record authored under version 4 is most likely to be wrong in this way:
+
+- **The headword with a determiner and nothing defining it, left residual.** It is a form, as in FRANÇAIS. This can turn a negative into a positive.
+
+Version 5 also states three things that change no answer: a gloss never comes before its form, a form can't overlap its own node's gloss, and a block that is only labels, or that has no text, is negative.
+
+A record authored under version 3 is also most likely to be wrong in one of these ways:
 
 - **A spelling or inflected form of the headword named in commentary, left residual.** It is a form, and the frame that introduces it is residual. This can turn a negative into a positive, as in DIEU-CONDUIT.
 - **A bare headword given as a shortened alternative, left residual.** It is a form in the other form's node, as in MOUCHE.

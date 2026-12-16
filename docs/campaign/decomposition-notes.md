@@ -6,7 +6,7 @@ Working notes on the `decomposition` pass: the samples drawn so far, how models 
 
 `decomposition` is declared but not current: it is authorable through the harness and validated against the store, but closure, scope application, and coverage do not consult it, so a decomposition record has no effect on the build. It emits `CitedForm` nodes over the `decomposition_blocks` population, which is `structural_blocks` less any block in a HISTORIQUE or ÉTYMOLOGIE rubrique. See *Pass contract* in [`../architecture/adjudication-authoring.md`](../architecture/adjudication-authoring.md).
 
-The question has widened three times since the pass was declared. Guidance version 1 counted only stretches illustrating usage of the headword. Version 2 added any sentence that uses the headword, including factual asides. Version 3 added any concrete string the text cites, including rejected constructions and strings without the headword. Version 4 adds spellings and inflected forms of the headword that the text names, a bare headword given as a shortened alternative, and the headword with a determiner and a defining apposition; it also lets a whole sentence be a gloss, and settles that another word named as a synonym, another name or a replacement stays residual, as does a stated relation. Each step removed a judgment that had been hard to make consistently, and moved it to the later stage.
+The question has widened four times since the pass was declared. Guidance version 1 counted only stretches illustrating usage of the headword. Version 2 added any sentence that uses the headword, including factual asides. Version 3 added any concrete string the text cites, including rejected constructions and strings without the headword. Version 4 adds spellings and inflected forms of the headword that the text names, a bare headword given as a shortened alternative, and the headword with a determiner and a defining apposition; it also lets a whole sentence be a gloss, and settles that another word named as a synonym, another name or a replacement stays residual, as does a stated relation. Version 5 makes the headword with a determiner a form whether or not anything after it defines it. Each step removed a judgment that had been hard to make consistently, and moved it to the later stage.
 
 ## Two stages
 
@@ -14,7 +14,7 @@ Decomposition records cited forms and their glosses. A separate, later stage cha
 
 Each judgment in the later stage must be a predicate on the material, not on the path. *Does the headword appear in the form?* can be answered about any node in isolation. *Does it decompose cleanly?* can only be answered inside a particular cascade, and gold authored against it dies when the cascade is re-rooted. Most of the work is routing, which doesn't need labels; the labelling budget goes only where a person must read and decide.
 
-The judgments are better treated as independent axes than as one set of mutually exclusive categories, since a rejected construction can also be a multiword expression, and a proverb can also be a complete sentence. Some candidate axes:
+The judgments are better treated as independent axes, since several can be applicable. E.g., a rejected construction can also be a multiword expression, and a proverb can also be a complete sentence. Some candidate axes:
 
 - **linguistic shape:** word, phrase, clause, sentence;
 - **lexical status:** lexicalized expression, productive construction, ordinary compositional use;
@@ -22,17 +22,17 @@ The judgments are better treated as independent axes than as one set of mutually
 - **acceptability judgment:** licensed, rejected, disputed, unspecified;
 - **source of the judgment:** Littré, a cited authority, unspecified.
 
-These are preliminary, not a schema. Linguistic shape should come mostly from token annotation. The others need context: AMBITION reports Laveaux's rejection of a construction and then overturns his rule, so labelling the construction *rejected* would misrepresent the entry. The label set is still to be induced from what decomposition produces, not designed in advance.
+These are preliminary. Linguistic shape should come mostly from token annotation. The others need context: AMBITION reports Laveaux's rejection of a construction and then overturns his rule, so labelling the construction *rejected* would misrepresent the entry. The label set is still to be induced from what decomposition produces, not designed in advance.
 
-Because rejected constructions are forms, the later stage also bears on publication. A rejected construction mustn't be rendered so that it looks like an ordinary usage example. A cue-phrase flag (`on ne dit pas`, `il ne faut pas dire`) can mark a block as needing characterization, but it can't establish that a form is rejected, and its absence doesn't establish that a form is ordinary usage.
+Because rejected constructions are forms, the later stage also bears on publication. A rejected construction shouldn't be rendered so that it looks like an ordinary usage example. A cue-phrase flag (`on ne dit pas`, `il ne faut pas dire`) can mark a block as needing characterization, but it can't establish that a form is rejected, and its absence doesn't establish that a form is ordinary usage.
 
-Named spellings and inflections raise the same concern: until the later stage runs, they mustn't be rendered as though they were ordinary usage examples.
+Named spellings and inflections raise the same concern: until the later stage runs, they shouldn't be rendered as though they were ordinary usage examples.
 
 ## Samples
 
-Every gold record in the three scored samples says `human/decomposition-guidance@4`. All three were rechecked against version 4 in December 2026, and the records that version 4 changed were authored again.
+Every gold record in the three scored development samples says `human/decomposition-guidance@4`. All three were rechecked against version 4 in December 2026, and the records that version 4 changed were authored again. They, and `decomposition_protected_003`, are still to be rechecked against version 5.
 
-None of the three is protected any longer. Each has been iterated on many times while the guidance and prompts were developed, so its scores are optimistic, and each item is worth about one percentage point. `decomposition_protected_003` is the only sample that has shaped neither the guidance nor a prompt.
+None of the three development samples is protected anymore. Each has been iterated on many times while the guidance and prompts were developed, so its scores are optimistic, and each item is worth about one percentage point. `decomposition_protected_003` is the only sample that has shaped neither the guidance nor a prompt.
 
 `decomposition_development_001` was a practice run, to see whether the pass and tooling were ready. 40 items, all recorded: 16 `variante`, 9 `indent`, 15 `rubrique_indent` (8 ÉTYMOLOGIE, 5 HISTORIQUE, 1 REMARQUE, 1 PROVERBES). 12 positive, 28 negative, none unresolved. After two corrections — COUFIQUE's gloss had crossed a sentence boundary, and DISTINGUÉ's two examples became two nodes — 14 nodes, 10 glossed and 4 unglossed. Its records carry `human/pilot` and haven't been rechecked.
 
@@ -40,7 +40,7 @@ It was drawn before the population excluded HISTORIQUE and ÉTYMOLOGIE. 13 of it
 
 `decomposition_development_002` is the first sample drawn from the current population. Ninety-nine of one hundred items were recorded: the DUCHESSE patch, applied mid-sample and confirmed against the print, shifted offsets in `d.xml`, and one later item in that file could no longer be located. Rates from this sample have denominator 99. Version 4 changed none of its answers: 51 positive, 48 negative, 62 nodes, 35 of them glossed.
 
-`decomposition_development_004` was drawn on 4 October 2026 as the first protected sample, `decomposition_protected`, and authored between October and November. Several guidance rulings were settled on its items while it was being authored, version 2 of the guidance quoted them, and its gold was reviewed item by item in conversation with a model assistant, so it was demoted to development. It was renamed on 8 December 2026; its manifest records the name it was drawn under. Version 4 changed DIEU-CONDUIT, FALLOIR, MASSÉ, MIMIQUE, MOIRES, PIERRE and PROSTOMIDE, and its gold now has 47 positive and 53 negative items, with 59 nodes, 27 of them glossed. Three more things happened while it was authored:
+`decomposition_development_004` was drawn on 4 October 2026 as the first protected sample, `decomposition_protected`, and authored between October and November. Several guidance rulings were settled on its items while it was being authored, so it was demoted to development. It was renamed on 8 December 2026; its manifest records the name it was drawn under. Version 4 changed DIEU-CONDUIT, FALLOIR, MASSÉ, MIMIQUE, MOIRES, PIERRE and PROSTOMIDE, and its gold now has 47 positive and 53 negative items, with 59 nodes, 27 of them glossed. Three more things happened while it was authored:
 
 - **The manifest said `development`.** It was drawn with that role by mistake, and `adjudicate_sample.jl` then wrote its gold under `development/`. That is why the authoring tool now takes the gold location from the manifest's role.
 - **One item was never recorded.** PRATIQUE was first entered as two nodes whose spans crossed. The harness rejected the decision, and the rejection left no line in `session.tsv`. The item was authored again as one node with two forms and one gloss.
@@ -50,7 +50,7 @@ It was drawn before the population excluded HISTORIQUE and ÉTYMOLOGIE. 13 of it
 
 `decomposition_development_003` is 5,000 blocks drawn with the population's own seed, so it is the first 5,000 blocks of the population ordering. It has no gold. It is material for measuring agreement between models, for building the annotation pipeline, and for trying stage-two questions.
 
-`decomposition_protected_003` is 200 blocks drawn at random from the whole population on 8 December 2026, with seed 20261208 and `--allow-dirty` for the same reason as 005. It is authored under version 4 before either model of the pair has run on it, and its items stay out of every development discussion, including conversations with model assistants. It is what the accuracy of the pair's agreed answers will be reported on.
+`decomposition_protected_003` is 200 blocks drawn at random from the whole population on 8 December 2026, with seed 20261208 and `--allow-dirty` for the same reason as 005. All 200 were authored under version 4 by 15 December, before either model of the pair had run on it. It is what the accuracy of the pair's agreed answers will be reported on.
 
 `decomposition_population_n244769_seed20260906` is the whole population in random order, and `decomposition_population_n244769_seed20260906_abc` is its 51,762 blocks whose headwords begin with A, B or C, in the same order and with the same item ids. See *Running the population in segments* in [`benchmark-regime.md`](benchmark-regime.md).
 
@@ -85,7 +85,24 @@ Three blocks of 002 weren't run by qwen4. Eight of its 23 errors are authoring f
 
 The gold runs used `--max-answer-tokens 16384 --context-length 32768 --seed 20261207`, temperature 0.0 and thinking at the model default. At the default, both models think on every block, but briefly: on 004 the median thinking was 294 characters for qwen4 and 725 for Gemma, and the longest 7,437 and 10,365. The population runs pass `--think on`, which behaves the same and says so in the run record.
 
-On 005, qwen4 ran at 30.1 blocks a minute and Gemma at 10.5. Over the A–C subset qwen4 ran at 28.2.
+On 005, qwen4 ran at 30.1 blocks a minute and Gemma at 10.5. Over the A–C subset qwen4 ran at about 28 and Gemma at about 9.
+
+### `decomposition-07`
+
+`decomposition-07` is `decomposition-06` plus 44 words, and is the prompt for the whole population. It says that an etymon or a word from another language is not a form. After the rule on factual remarks, it says that a sentence that only talks about the word itself, its spelling, gender, construction or history, is not a form even when it names the headword, while the expressions it cites are, with NI's sentence as the example. And it drops "When unsure whether something is a form, leave it out." The aim puts recall first, and with a pair, an omission both models make is silent, while a doubtful inclusion becomes a disagreement that gets resolved.
+
+On the three development samples, block-level errors with authoring failures counted:
+
+| | `decomposition-06` | `decomposition-07` |
+| --- | --- | --- |
+| gemma4:31b | 19/299 | 12/299 |
+| qwen4:35b-a3b | 23/296, 8 of them failures | 19/299, no failures |
+| the pair gives the same answer | about 90% | 279/299 (93.3%) |
+| the pair gives the same wrong answer | 5 | 4 |
+
+Two of Gemma's gains, AJOUPA and HOURI, come from the rules rather than the prompt. Gemma's false forms fell to three, so dropping "leave it out" didn't make it include more. qwen4's decided errors rose from about 14 to 19, mostly extra forms in 005. Of its new errors there, POINT follows from the clause that cited expressions are forms: it marked `Suisse de nation` and `suisse de porte` in Littré's remark about the pun. EAU and BLANC take a gloss as a second form, and PLEURE-MISÈRE leaves out `Des`, which is a defensible reading of "the named string alone".
+
+A–C was first run with `decomposition-06` and is being run again with `decomposition-07`, so that every segment of the population uses the same prompt, models and settings. The earlier runs stay in their own directories and are superseded.
 
 ### qwen3.5 with thinking
 
@@ -93,7 +110,7 @@ With thinking on, temperature 0.6 and seed 20261206, qwen3.5:35b erred on 17 of 
 
 ### Claude Opus
 
-Opus's `decomposition-06` is still the most accurate model. Its errors are of kinds judged tolerable: back-references marked again (FAIRE, TIRER), DAMNÉ's elliptical coordination split, a stated relation taken as a form or gloss (PIERRE, TOURBE), PHRYGIEN's gloss run past `;`, and AJOUPA's supplement etymology.
+With `decomposition-06`, Opus is still the most accurate model. Its errors are of kinds judged tolerable: back-references marked again (FAIRE, TIRER), DAMNÉ's elliptical coordination split, a stated relation taken as a form or gloss (PIERRE, TOURBE), PHRYGIEN's gloss run past `;`, and AJOUPA's supplement etymology.
 
 `score.jl` counts node, form and gloss precision and recall only on items where both the gold and the prediction are positive. A prompt that loses a positive item also loses that item's nodes from the count, so the denominators differ from run to run. Compare methods on exact output and positive recall instead.
 
@@ -115,30 +132,21 @@ Several of these families don't depend on the kind of block, so agreement rates 
 
 ### Malfunctions and wrong answers
 
-Some errors are malfunctions, which the harness catches: the answer comes back as an authoring failure, never as a plausible decomposition, so it can be retried. qwen3.5 with thinking copied forms from the prompt's examples into very short blocks (HUMANISER answered with `Brochant sur le tout`, DÉCOINCER with `Bâtir sur la boue`), output FAIRE's and NATION's nodes twice, and put PIERRE's form inside the gloss it gave. All eight of qwen4's authoring failures are a positive outcome with no nodes, on easy blocks: CONSEIL, MONTAGNE, ÉVAPORÉ, ENTRE, PROSTOMIDE, PARVIS, NOTARIÉ and CIMENTER.
+Some errors are malfunctions, which the harness catches: the answer comes back as an authoring failure, never as a plausible decomposition, so it can be retried. qwen3.5 with thinking copied forms from the prompt's examples into very short blocks (HUMANISER answered with `Brochant sur le tout`, DÉCOINCER with `Bâtir sur la boue`), output FAIRE's and NATION's nodes twice, and put PIERRE's form inside the gloss it gave. With `decomposition-06`, all eight of qwen4's authoring failures on the development samples were a positive outcome with no nodes, on easy blocks: CONSEIL, MONTAGNE, ÉVAPORÉ, ENTRE, PROSTOMIDE, PARVIS, NOTARIÉ and CIMENTER.
 
-The others are wrong answers that look right, and only a second opinion or a person catches them. That difference is what makes retrying worth building and agreement worth relying on.
+The others are wrong answers that look right, and only a second opinion or a person catches them. That difference is what made retrying worth building, and agreement worth relying on. With `decomposition-07` and the retry, qwen4 has no authoring failures left on the development samples.
 
 ## Accepting model output
 
-The population is decomposed by `gemma4:31b` and `qwen4:35b-a3b` with `decomposition-06`, and where they give the same answer for a block, that answer is accepted.
+The population is decomposed by `gemma4:31b` and `qwen4:35b-a3b` with `decomposition-07`, and where they give the same answer for a block, that answer is accepted. Blocks that a rule decides never reach the models; see *Answering by rule* in [`benchmark-regime.md`](benchmark-regime.md). After an authoring failure, each model tries once more at temperature 0.6.
 
-The aim for the population is virtually complete accuracy and recall. Above all, every cited form should be accounted for; decomposing it exactly by the guidance matters only slightly less. So blocks where the models disagree, and authoring failures that a retry doesn't fix, are resolved by a further method, not settled by a default. Defaulting to residual — answering negative when the outcomes differ, keeping only the shared nodes when the spans differ — was considered and rejected, because it drops forms that one model got right. The node-level acceptance proposed earlier is that default, and is set aside for the same reason.
+The aim for the population is virtually complete accuracy and recall. Above all, every cited form should be accounted for; decomposing it exactly by the guidance matters only slightly less. So blocks where the models disagree, and authoring failures that the retry doesn't fix, are resolved by a further method, not settled by a default. Defaulting to residual — answering negative when the outcomes differ, keeping only the shared nodes when the spans differ — was considered and rejected, because it drops forms that one model got right. The node-level acceptance proposed earlier is that default, and is set aside for the same reason.
 
-The two models' weak spots barely overlap. Every one of Gemma's false forms that qwen4 ran, qwen4 got right, and Gemma got every one of qwen4's authoring failures right. On 005, `compare_runs.jl` gives:
+The two models' weak spots barely overlap. With `decomposition-06`, qwen4 got right every one of Gemma's false forms that it ran, and Gemma got right every one of qwen4's authoring failures. With `decomposition-07`, the pair gives the same answer on 279 of the 299 development blocks, and that answer is wrong on four. Three of those are the same blocks as with `decomposition-06`, TORTU, FAIRE and PHRYGIEN, and all four are of kinds that Opus also makes or that have been judged tolerable.
 
-| | blocks | correct |
-| --- | --- | --- |
-| same answer | 93 | 91 |
-| different answers | 7 | at least one model right on 6 |
+Over A–C with `decomposition-06`, `agreement.jl --rules` set aside 3,011 blocks decided by rule. Of the 48,751 it compared, the models agreed on 88.0%. Of the 12.0% that went to review, 1,681 were failures, 1,442 of them qwen4's (3.0% of its blocks), so after retries about 9% would remain. By kind of block, `rubrique_indent` agrees on only 63.5%, but it contributes only about 1,080 disagreements, against about 2,370 from `indent` and 2,190 from `variante`. Gemma includes more than qwen4 does: where the outcomes differed, Gemma was the one answering positive 710 times against 240, and where one side had extra nodes, they were Gemma's 512 times against 175.
 
-The two blocks where the agreed answer is wrong are TOURBE and MOITIÉ, both a relation taken as a gloss. LAISSER is wrong in both runs, but differently, so it is among the disagreements.
-
-002 and 004 have so far been compared only by reading the listings. There, the agreed answer is wrong on TORTU and FAIRE in 002 and on PHRYGIEN in 004; AJOUPA is wrong in both runs, with different spans. That makes five blocks of about 296 where the pair agrees on a wrong answer, all of kinds that Opus also makes or that have been judged tolerable. The two disagree on roughly 10% of blocks, 9 of those disagreements being authoring failures, so a working retry would bring it to about 7%. These figures are to be confirmed with `compare_runs.jl`, and they come from development samples; `decomposition_protected_003` gives the first honest measure.
-
-On these samples, then, the agreed answers are about as accurate as Opus's. No check yet catches the roughly 2% of blocks where both models agree on a wrong answer.
-
-Supplement blocks that consist only of a heading, like FOUET's `FOUET. Ajoutez :`, and supplement blocks whose whole addition is an etymology are to be answered negative by rule, without a model, and so are blocks that consist only of labels. A rule is a method like any other and is scored like one. `predict.jl` doesn't apply these rules yet, so the A–C runs sent such blocks to both models, and their answers are overridden afterwards.
+These figures come from development samples and from agreement without gold. `decomposition_protected_003` gives the first honest measure. No check yet catches the blocks where both models give the same wrong answer.
 
 ## Decided against
 
@@ -146,6 +154,9 @@ Supplement blocks that consist only of a heading, like FOUET's `FOUET. Ajoutez :
 - **Routing blocks by difficulty, with a prompt section for each kind of difficulty.** An external classifier separated easy blocks from hard ones well, but the flags that mattered most for the local models were the ones it answered worst. The idea was set aside once the newer models stopped making most of the errors the sections were meant to fix.
 - **Fine-tuning a local model on Opus's labels.** Set aside in favour of routing by difficulty, and then of the pair.
 - **Counting a use of the headword inside a definition as a form,** as in PIGEONNIER's `comparé à un pigeonnier`. It occurs in one or two of the 299 gold blocks, it would need a ruling on how far such a form extends, and a rule that something inside a definition is a form risks feeding the commonest error, a definition taken as a form.
+- **A gloss before its form, for now.** Allowing it would be too much for the prompt, given how hard the models' errors already are to rein in. Text before a form that defines it stays residual, and whether it should become a gloss is left for a later pass through the data. ARTICLE, in the population, is an example.
+- **More prompt tuning after `decomposition-07`.** Narrowing the clause that POINT tripped on might win back one block, but the development samples are too small to show it.
+- **Rewording the prompt's examples for clarity,** for instance dropping `markers` and `entry_nature` from them. About 30% of real blocks have markers, against 2 of the 11 examples, which isn't much of a skew.
 - **Settling disagreements by a default.** See *Accepting model output*.
 
 ## Annotation
@@ -169,7 +180,7 @@ The plan is to annotate the projected target of every block afresh, keyed by fil
 | a supplement addition that starts with an etymology | 153 |
 | a headword beginning with A, B or C | 51,762 |
 
-The first three are line counts over the population sample's `surfaces.jsonl`. The first is neither an upper nor a lower bound on blocks with a rejected construction. It misses citations that use no such phrase, like FAIRE's, and it may count matches in fields other than the target.
+The first three are line counts over the population sample's `surfaces.jsonl`. Over A–C, the rules decide 3,011 blocks, 5.8% of the subset. The first is neither an upper nor a lower bound on blocks with a rejected construction. It misses citations that use no such phrase, like FAIRE's, and it may count matches in fields other than the target.
 
 ## Terminal punctuation
 
@@ -191,20 +202,23 @@ The counts in the original survey (457 against 459 sequence starts, 371 REMARQUE
 
 ## Supplement etymologies
 
-The population excludes ÉTYMOLOGIE rubriques, but a block in the SUPPLÉMENT AU DICTIONNAIRE can carry an etymology of its own, introduced by `ÉTYM.`, in either order with `Ajoutez :` (`X. Ajoutez : - ÉTYM.` or `X. - ÉTYM. Ajoutez :`). Such blocks are negative with the note `etymology in supplement`, and in the population run they are answered by rule (see *Accepting model output*). If ordinary etymological rubriques are excluded on semantic grounds, these should eventually be excluded the same way, but changing the population means a new population version and redrawing its samples, so it waits until its size matters.
+The population excludes ÉTYMOLOGIE rubriques, but a block in the SUPPLÉMENT AU DICTIONNAIRE can carry an etymology of its own, introduced by `ÉTYM.`, in either order with `Ajoutez :` (`X. Ajoutez : - ÉTYM.` or `X. - ÉTYM. Ajoutez :`). Such blocks are negative with the note `etymology in supplement`, and in the population run the rule `supplement_etymology` answers them. If ordinary etymological rubriques are excluded on semantic grounds, these should eventually be excluded the same way, but changing the population means a new population version and redrawing its samples, so it waits until its size matters.
 
 ## Open
 
-- **Resolving disagreements.** Which model to believe seems to depend on the shape of the block: qwen4 on definition-only blocks, either on lists. Candidates are rules by shape, a third model, a prompt that asks for specific checks in the thinking, and more thinking or several samples at a higher temperature on the disagreements only. Whatever is chosen has to resolve each disagreement correctly, not just conservatively. It is to be developed on a sample of disagreements from A and B, and judged on one from C, after it is frozen. Disagreement samples are stratified; see *Stratified samples* in [`benchmark-regime.md`](benchmark-regime.md).
-- **Agreed errors.** Nothing yet catches the blocks where both models give the same wrong answer.
-- **Feeding the build.** Accepted records have to become production records under `data/adjudication/`, and the resolver and renderers have to consume them, as section 16 of [`../tei-lex0-examples.md`](../tei-lex0-examples.md) describes for TEI. Adding `decomposition` to `current_passes` as it stands would un-close every block it hasn't examined, so it needs a path of its own.
+- **Resolving disagreements.** Which model to believe seems to depend on the shape of the block: qwen4 on definition-only blocks, either on lists. Candidates are rules by shape, a third model, an external classifier's flags as a tie-breaker, a prompt that asks for specific checks in the thinking, and more thinking or several samples at a higher temperature on the disagreements only. Response time comes free with every answer and may help: answers that took more than about a minute are mostly commentary blocks where the models disagree. Whatever is chosen has to resolve each disagreement correctly, not just conservatively. It is to be developed on a sample of `decomposition-07` disagreements from A and B, and judged on one from C after it is frozen; see *Stratified samples* in [`benchmark-regime.md`](benchmark-regime.md). No tool draws such a sample yet.
+- **Agreed errors.** Nothing yet catches the blocks where both models give the same wrong answer, 4 of the 299 development blocks with `decomposition-07`.
+- **Gaps in the guidance.** A reading of slow population blocks turned up shapes the guidance doesn't settle. Until a later version does, they take the residual default with a note. They are a definition with a copula after the headword and a determiner (`La conserve est une confiture…`); Old French inflections of the headword (ARDRE's `je ards`), where the rule for named forms and the rule for older French conflict; respellings that show pronunciation (`avan-z-hier`, MOIRES's `prononcé mères`); the heading of a comparison block (`ACCABLER, OPPRIMER, OPPRESSER.`); and whether the headword is mentioned or used when it stands for the concept (CHAGRIN's `le chagrin n'a point d'opposé`). The first and the last are the commonest in A–C's commentary blocks. If they turn out to be a large share of the disagreements, they are the first candidates for a version 6.
+- **The wrong copy of a repeated string.** The runner locates each span as the first occurrence of its text after the previous constituent, so an answer can land on the wrong copy, as with CHAUD's `le chaud du jour`.
+- **Feeding the build.** Accepted records have to become production records under `data/adjudication/`, and the resolver and renderers have to consume them, as section 16 of [`../tei-lex0-examples.md`](../tei-lex0-examples.md) describes for TEI. Adding `decomposition` to `current_passes` as it stands would un-close every block it hasn't examined, so it needs a path of its own. Since the population is released a segment at a time, the TEI and the database have to represent partial coverage from the start: blocks that are decomposed, by agreement or by rule; disagreements not yet resolved, which go out marked as pending; and blocks not yet run. A block not yet decomposed must be neither negative nor missing.
 
 ## Next
 
-1. Let both passes over A–C finish, then run `agreement.jl` on the two run directories for the real disagreement rate.
-2. Before the rest of the population: add a retry for authoring failures to `predict.jl`, at a temperature above 0, and the rules for heading-only supplement blocks, supplement etymologies and labels-only blocks; then rerun A–C's failures and apply the rules there.
-3. Run `compare_runs.jl` on 002 and 004 to confirm the agreement figures.
-4. Author `decomposition_protected_003`, then run the pair on it.
-5. Draw the disagreement samples from A–C, choose and freeze a method for them, and only then author the protected one.
-6. Run the rest of the population, a segment at a time.
-7. Make accepted records reach the TEI and the database, and build the annotation pipeline for corpus search.
+1. Let Gemma's `decomposition-07` pass over A–C finish, expected on 18 December, and run `agreement.jl` on the two runs.
+2. Recheck the gold of all four samples against guidance version 5, and rescore the `decomposition-07` development runs against it.
+3. Run the pair on `decomposition_protected_003` and score it.
+4. Draw the disagreement samples from A–C, choose and freeze a method for them, and only then author the protected one.
+5. Represent decomposition in the TEI and the database, with partial coverage, and release A–C. Work on the rest of the classification at the same time.
+6. Before the rest of the population, which runs in a new environment, check that a few finished A–C blocks get the same answers there, and start recording Ollama's version and the models' IDs in each run.
+7. Run D–Z in January, in segments of 15,000 to 25,000 blocks, each released when it is done. D–Z is 193,007 blocks, and if the rules decide 5.8% of them as they did in A–C, about 181,800 go to the models.
+8. Build the annotation pipeline for corpus search.

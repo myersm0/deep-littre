@@ -1,16 +1,16 @@
 # Benchmark regime
 
-How Deep-Littré builds ground truth for the classification campaign, draws samples, develops adjudication methods, and measures them. Adapted 2026-09-08 from a working sketch, after the first partial pilot runs; revised 2026-09-27 after the first two `decomposition` development samples, 2026-11-29 after the first protected sample and the first runs over the whole population, and 2026-12-08 when both protected samples were demoted and the population run began in segments.
+How Deep-Littré builds ground truth for the classification campaign, draws samples, develops adjudication methods, and measures them. Adapted 2026-09-08 from a working sketch, after the first partial pilot runs; revised 2026-09-27 after the first two `decomposition` development samples, 2026-11-29 after the first protected sample and the first runs over the whole population, 2026-12-08 when both protected samples were demoted and the population run began in segments, and 2026-12-15 once rules and retries were part of every run.
 
-This is campaign method rather than pipeline contract. The adjudication guidance for the `decomposition` pass is in [`decomposition-guidance.md`](decomposition-guidance.md), and the samples and findings to date in [`decomposition-notes.md`](decomposition-notes.md).
+This document describes the campaign method. The adjudication guidance for the `decomposition` pass is in [`decomposition-guidance.md`](decomposition-guidance.md), and the samples and findings to date are in [`decomposition-notes.md`](decomposition-notes.md).
 
 ## Ground truth is per pass
 
-There is no holistic classification label. Ground truth is a judgment on one adjudication pass for one eligible block. A block's complete analysis is the union of its per-pass records.
+There's no holistic classification label. Ground truth is a judgment on one adjudication pass for one eligible block. A block's complete analysis is the union of its per-pass records.
 
 Each pass is a question over an eligible population and a projection. For every eligible item the judgment is `positive`, `negative`, or `unresolved`.
 
-A positive records the semantic output the pass requires. For a structural pass, this consists of the node and its constituents (form, gloss, residual), exhaustively partitioning the projected target. For a scope pass, it is the marker selection and the material it governs. The output contract comes from the production pass definition.
+A _positive_ records the semantic output the pass requires. For a structural pass, this consists of the node and its constituents (form, gloss, residual), exhaustively partitioning the projected target. For a scope pass, it is the marker selection and the material it governs. The output contract comes from the production pass definition.
 
 ## Gold is authored through the production harness
 
@@ -38,23 +38,21 @@ The sampling unit is the eligible adjudication *block* rather than at the level 
 
 The default design is simple random sampling without replacement, n = 100 per pass pilot.
 
-A useful consequence of this design is that every block has a known, nonzero inclusion probability. Building a sample only from candidate heuristics (commas, known locutions, headword matches, old classifications) would prevent recall estimation.
-
 ## Challenge samples
 
 Challenge samples are deliberately enriched for likely positives, near misses, known historical positives and negatives, heuristic successes and failures, mixed structures, multiple units in one block, grammatical false positives, unusual form and gloss geometry, and prior model failures.
 
-They may be opportunistic and need no probability weights. Challenge accuracy is a stress-test statistic.
+Challenge accuracy is a stress-test statistic.
+
+The spring locution decomposition experiments are a good source of challenge material and development examples.
 
 ## Stratified samples
 
-A method that only ever sees some of the population, such as one that resolves the blocks where two models disagree, is tuned and judged on a sample drawn from that part. Drawn at random from the population, a hundred blocks would hold only seven or eight disagreements. So the sample is drawn from the runs, by stratum: blocks where the runs disagree, and blocks where they agree. Within a stratum the draw is simple random, so each stratum's inclusion probability is known.
+A method that only ever sees some of the population, such as one that resolves the blocks where two models disagree, is tuned and judged on a sample drawn from that part. Drawn at random from the population, a hundred blocks would contain only seven or eight disagreements. So the sample is drawn from the runs, by stratum: blocks where the runs disagree, and blocks where they agree. Within a stratum the draw is simple random.
+
+A person authoring a stratified sample may know which stratum a block comes from, but not the runs' answers.
 
 Overall accuracy then combines the strata in proportion to their share of the population, which the runs give. Pooling the raw counts would weight the disagreements as though they were as common in the population as in the sample.
-
-A stratum drawn for development and one drawn for protection should come from different parts of the population, such as different headword initials, so that the protected one is a genuine holdout. A person authoring a stratified sample may know which stratum a block comes from, but not the runs' answers.
-
-The spring locution decomposition experiments are a good source of challenge material and development examples.
 
 ## Cross-pass core
 
@@ -62,17 +60,11 @@ A small set of blocks adjudicated through every applicable pass, to reveal colli
 
 Drawing pilot samples for different passes with the same seed produces a cross-pass core at no extra cost, provided the passes share a population — the manifest's population hash is what confirms they did.
 
-## Contamination and demotion
+## Protected sets
 
-Development gold is expected to be overfit to, in the constructive engineering sense.
+Development gold is expected to be overfit to.
 
-Protected sets are scored repeatedly but exposed only in aggregate while methods are being tuned. If an individual protected failure is inspected and its correct answer becomes known to the developer, that item is contaminated for protection purposes and should be demoted to development. Demotion is cheap; pretending is not.
-
-Inspecting failures isn't the only way to lose protection. Revising the gold specification while a protected sample is being authored is legitimate: its items will raise questions the guidance hasn't settled. But the guidance and the prompts are what methods are developed from, so their examples should come from development material, never from the protected items that prompted a ruling. A protected sample whose items are quoted in the guidance, or reviewed one by one with a model assistant that is also helping to develop methods, is no longer protected. Both of the first two protected `decomposition` samples went that way and were demoted; see [`decomposition-notes.md`](decomposition-notes.md).
-
-A demoted sample is renamed to the next free development id, because a name that says `protected` is read as a claim. Its manifest's role becomes `development`, and the manifest keeps the history: `drawn_as` names the id it was drawn under, `drawn_role` the role it was drawn with, and `demoted` the date. Item ids embed the sample id, so the rename reaches the membership, the surfaces, every run's `run.toml` and `responses.jsonl`, and the gold directory's `session.tsv`; gold records themselves carry no item ids. A retired name isn't given to a new sample, since older notes and records refer to it.
-
-The final holdout protocol: freeze the method at a commit, draw the sample, run the frozen system and store its predictions, adjudicate without seeing them, and compare only afterward. If the method changes materially after final evaluation, a new holdout is required rather than pretending the old one is still pristine. Not every pass needs one, and none needs one before its method is mature.
+The final holdout protocol: freeze the method at a commit, draw the sample, run the frozen system and store its predictions, adjudicate without seeing them, and compare only afterward. If the method changes materially after final evaluation, a new holdout is required.
 
 ## Authoring workflow
 
@@ -88,17 +80,11 @@ Per-item wall time goes to a `session.tsv` sidecar. Sidecar notes are developmen
 
 The gold is written under `benchmark/gold/<role>/<sample_id>/`, taking the role from the sample's manifest, unless `--gold-root` says otherwise.
 
-Correcting a recorded verdict currently means deleting its line from the store shard and re-running, because the store deliberately refuses to overwrite a locator a pass already holds. Superseding a verdict is meant to be intentional. `render_gold.jl` prints each record's id, which is the line to delete. Record ids are random UUIDs rather than hashes of the content, so editing a field such as `decision_procedure` in place is safe.
+Correcting a recorded verdict currently means deleting its line from the store shard and re-running, because the store deliberately won't overwrite a locator a pass already holds. Superseding a verdict is meant to be intentional. `render_gold.jl` prints each record's id, which is the line to delete. Record ids are random UUIDs rather than hashes of the content, so editing a field such as `decision_procedure` in place is safe.
 
 The authoring tool locates each item by its exact anchor from `membership.tsv`, with no fallback. The production harness will recover a block that has moved within its file by a unique surface-hash match; the authoring tool does not, so anything that shifts byte offsets mid-sample makes later items in the same file unreachable.
 
 `tools/benchmark/render_gold.jl` renders committed shards as annotated text: `⟦⟧` for node spans, `[form …]` and `[gloss …]` for constituents, `«»` for residuals, followed by notes and a tally of outcomes, nodes, and gloss presence. Text inside `⟦⟧` but inside no constituent is unassigned, which is the fastest way to spot a node that swallowed something unintended. Records that no longer materialize print as `STALE`.
-
-## What the repository holds
-
-The gold under `benchmark/gold/` is committed, and so are the `manifest.toml`, `membership.tsv` and `surfaces.jsonl` of every sample that has gold or is to have it. A protected sample's membership is best committed as soon as it is drawn, before it is authored, so that the history shows it was fixed before any result on it existed.
-
-Everything else under `benchmark/` stays out of git: model runs, comparison and agreement outputs, and the population sample and its subsets, which run to hundreds of megabytes. The runs that published figures rest on are to be archived with the release that publishes them.
 
 ## Patches during a sample
 
@@ -126,9 +112,7 @@ all exclusions or replacements, with reasons
 
 The realized membership is authoritative. The seed is important provenance but must never be the only reconstruction path, because RNG behaviour can change between software versions.
 
-Never silently replace a sampled item that proves inconvenient.
-
-An explicit `--sample-id` must name the pass being drawn. The first pilot draw was written to a directory named for one pass while its items carried another, and because `sample_id` is embedded in every `item_id`, the error propagated into all hundred identifiers. The sampler now refuses.
+An explicit `--sample-id` must name the pass being drawn.
 
 Drawing a protected or final sample from a dirty working tree is refused, because the recorded commit would not identify the code that drew it. `--allow-dirty` overrides the refusal, and the manifest still records the tree as dirty. That is acceptable when the only changes are untracked files that take no part in drawing a sample, so that the committed sampler and source are the code that ran; say so in the sample's notes. Don't draw a development sample and relabel it afterwards: the manifest would then claim a history the sample doesn't have.
 
@@ -136,7 +120,7 @@ Drawing a protected or final sample from a dirty working tree is refused, becaus
 
 Model and rule-development runs are versioned research runs. For each, preserve the experiment id, repository commit, sample id, method identity and version, prompt or rule text, model and parameters, raw outputs, parsed decisions, and scores.
 
-The pass version is the invalidation unit and changes only when the canonical question changes. Prompts and rules are methods, and they evolve continuously toward answering the same question. A guidance revision that changes answers without changing the question is invisible to the pass version, so `decision_procedure` — which is producer-owned and opaque to the pipeline — should carry a versioned guidance identifier, so that items judged under superseded guidance can be found and re-adjudicated. `adjudicate_sample.jl` takes it as `--procedure` and defaults to `human/pilot`, which names no guidance version. Gold for `decomposition` authored under the current guidance should say `human/decomposition-guidance@4`.
+The pass version is the invalidation unit and changes only when the canonical question changes. Prompts and rules are methods, and they evolve continuously toward answering the same question. A guidance revision that changes answers without changing the question is invisible to the pass version, so `decision_procedure` — which is producer-owned and opaque to the pipeline — should carry a versioned guidance identifier, so that items judged under superseded guidance can be found and re-adjudicated. `adjudicate_sample.jl` takes it as `--procedure` and defaults to `human/pilot`, which names no guidance version. Gold for `decomposition` authored under the current guidance should say `human/decomposition-guidance@5`.
 
 Predictions from any method, including trivial deterministic rules, are ordinary examination records, committed through the production harness and written one per line to a run directory, with a sidecar recording what happened to every item. The method's identity goes in each record's `decision_procedure`. The same format for a rule and for a model means the scorer is written once, and since gold is made of the same records, scoring compares two sets of records. Predictions are frozen to disk before the corresponding items are labelled, and the adjudicator does not see them.
 
@@ -144,9 +128,13 @@ Predictions from any method, including trivial deterministic rules, are ordinary
 
 `tools/benchmark/predict.jl` runs a prompt over a sample, through Ollama (`ollama.jl`) or the Anthropic API (`anthropic.jl`). `--think` takes `on`, `off`, `low`, `medium` or `high`, though Ollama honours the three levels only for gpt-oss, and `--effort` sets the Anthropic effort. It builds each item through the harness, sends the prompt's system text, its examples as alternating user and assistant turns, and the item filled into the prompt's user template, and constrains the answer to a JSON schema: an outcome, and a list of nodes, each with forms and a gloss, the gloss empty when there is none. The answer is located in the target and committed through the harness, so anything production would reject is rejected here too.
 
-Locating is the runner's job, not the model's. Each form and gloss is found first exactly, then ignoring case, whitespace, and apostrophe style; where it occurs more than once, the first occurrence after the previous constituent wins. Each is then widened to whole whitespace-delimited tokens and trimmed of trailing `,;:`, which is the selection granularity of `adjudicate_sample.jl`, so a model's span and a human's are comparable. Node spans and residuals are derived as the authoring tool derives them.
+Locating is the runner's job. Each form and gloss is found first exactly, then ignoring case, whitespace, and apostrophe style; where it occurs more than once, the first occurrence after the previous constituent wins. Each is then widened to whole whitespace-delimited tokens and trimmed of trailing `,;:`, which is the selection granularity of `adjudicate_sample.jl`, so a model's span and a human's are comparable. Node spans and residuals are derived as the authoring tool derives them.
 
-A run directory, by default `benchmark/samples/<sample_id>/predictions/<prompt>__<model>/`, holds `run.toml` (model, options, prompt name and hash, commit), `records.jsonl`, and `responses.jsonl`, one line per item with its status, timing, token counts (with cache reads and writes), cost where there is one, why the model stopped, its reasoning text if any, and the model's raw answer. Statuses other than `committed` are authoring failures, named by the harness's rejection category, or `unusable_answer` for output that isn't the requested JSON, or `unlocated_text` for a form or gloss not found in the target. Items outside the pass's current population are skipped as `ineligible`, as are items whose block has moved or whose surface has changed. A run resumes where it stopped, and refuses to resume under different settings. A transport failure stops the run rather than recording a failure for every remaining item.
+A run directory, by default `benchmark/samples/<sample_id>/predictions/<prompt>__<model>/`, contains `run.toml` (model, options, prompt name and hash, commit), `records.jsonl`, and `responses.jsonl`, one line per item with its status, timing, token counts (with cache reads and writes), cost where there is one, why the model stopped, its reasoning text if any, and the model's raw answer. Statuses other than `committed` are authoring failures, named by the harness's rejection category, or `unusable_answer` for output that isn't the requested JSON, or `unlocated_text` for a form or gloss not found in the target. Items outside the pass's current population are skipped as `ineligible`, as are items whose block has moved or whose surface has changed. A run resumes where it stopped, and won't resume under different settings. A transport failure stops the run rather than recording a failure for every remaining item.
+
+Before any model call, `predict.jl` tries the rules in `rules.jl` (see *Answering by rule*). A block a rule decides is committed with `decision_procedure` set to `rule/<name>`, and no model sees it.
+
+After an authoring failure, `predict.jl` tries the item again, up to `--retries` more times (default 1), at `--retry-temperature` (default 0.6) and the next seed. Every attempt is a line of its own in `responses.jsonl`, with its number, temperature and seed. These two settings are deliberately left out of `run.toml`, so that runs started before retries existed can still resume. An item counts as finished once it has a committed answer or has used all its attempts, so running a script again over an older run retries exactly the failures it saved.
 
 Prompts are TOML files under `prompts/<pass>/`, with a `name` that versions the prompt, `system` and `user` texts, and `[[example]]` tables. The user template takes `{{headword}}`, `{{entry_nature}}`, `{{rubrique}}`, `{{kind}}`, `{{target}}`, `{{markers}}`, and `{{context}}`; an example supplies any of these plus its `answer`.
 
@@ -157,14 +145,12 @@ Most current local models reason before they answer, and Ollama's defaults don't
 - **The answer limit includes the thinking.** Ollama's default of 1,024 tokens is far too small: a first Gemma run came back with `unusable_answer` on MOUCHE after 3,326 characters of thinking, and got it right with 16,384.
 - **The context window has to hold the prompt and the thinking.** When it is too short, Ollama drops the oldest tokens, which are the prompt and the block.
 - **Keep the answer limit well below the context length,** such as 16,384 against 32,768. A runaway loop then fails in minutes and never pushes the prompt out. With a limit of 65,536, qwen3.5 thought for 243,804 characters on TOURNER before stopping.
-- **Greedy decoding is prone to endless repetition in thinking mode,** as Qwen's model cards warn. And at temperature 0 the seed has no effect, so retrying a failed item with a new seed returns the same answer; a retry has to raise the temperature.
+- **Greedy decoding is prone to endless repetition in thinking mode,** as Qwen's model cards warn. And at temperature 0 the seed has no effect, so retrying a failed item with a new seed returns the same answer; a retry has to raise the temperature, which is why `--retry-temperature` defaults to 0.6. The retry also handles the rare runaway loop, about 0.1% of Gemma's blocks, which is why `predict.jl` has no timeout: a 90-second cutoff would have saved under 3% of Gemma's time.
 - **Name the thinking setting.** At `model-default` the behaviour depends on the model tag, which can change. Passing `--think on` records what happened.
-
-Ollama tags can be repointed to new weights, so each model's ID from `ollama list` should be recorded with the run, and a model shouldn't be pulled again while a run that has to stay consistent is in progress. `run.toml` doesn't record the ID yet.
 
 ### Running the population in segments
 
-A run over the whole population takes weeks, so it is run a segment at a time, by headword initial, and a finished segment can be used while the rest runs. `tools/benchmark/subset_population.jl` writes the subset of a population sample whose headwords begin with given letters, ignoring accents and counting Œ under O and Æ under A. It keeps the population's item ids, ranks and order, so that records from all the segments can later be merged into a run over the whole population; the segments must together cover it. Its manifest carries the population's, with `subset_of`, `headword_initials` and `sample_size`, and without `sample_hash` and `inclusion_probability`. It refuses to overwrite an existing sample.
+A run over the whole population takes weeks, so it is run a segment at a time, by headword initial, and a finished segment can be used while the rest runs. A segment of 15,000 to 25,000 blocks finishes both models within a few days, and can be released on its own. `tools/benchmark/subset_population.jl` writes the subset of a population sample whose headwords begin with given letters, ignoring accents and counting Œ under O and Æ under A. It keeps the population's item ids, ranks and order, so that records from all the segments can later be merged into a run over the whole population; the segments must together cover it. Its manifest carries the population's, with `subset_of`, `headword_initials` and `sample_size`, and without `sample_hash` and `inclusion_probability`. It won't overwrite an existing sample.
 
 `tools/benchmark/run_population_subset.sh <source_dir> [sample_dir]` runs `predict.jl` with the current prompt over a subset, first with one model of the pair and then the other. Running it again resumes, since `predict.jl` skips finished items. Every segment has to be run with the same prompt, models and settings, or the merged run wouldn't be one method.
 
@@ -174,11 +160,13 @@ A run over the whole population takes weeks, so it is run a segment at a time, b
 
 `tools/benchmark/compare_runs.jl` compares two or more runs against gold. It reports how many runs got each item right, the items no run got right, how often the runs agree, and the coverage and precision of accepting an item when every run in a set gives the same output.
 
-`tools/benchmark/agreement.jl` compares two runs without gold. It puts each block in a category: agree positive, agree negative, an outcome disagreement in either direction, extra nodes on one side, the same forms with different glosses, other form differences, or failures. It writes `summary.txt`, `items.tsv`, and `samples.txt`, which has the first 20 disagreements of each category in sample order. For a population sample, which is in random order, those are a random selection.
+`tools/benchmark/agreement.jl` compares two runs without gold. It puts each block in a category: agree positive, agree negative, an outcome disagreement in either direction, extra nodes on one side, the same forms with different glosses, other form differences, or failures. It writes `summary.txt`, `items.tsv`, and `samples.txt`, which has the first 20 disagreements of each category in sample order. For a population sample, which is in random order, those are a random selection. With `--rules` it sets aside the blocks a rule decides, whatever either run answered; that is for runs made before `predict.jl` applied the rules.
 
 The scoring tools key each record on its file and surface hash, without byte offsets. Blocks with identical text in the same file therefore share a key. In the population there are 31 such pairs; all of them had identical answers, so the collision only exists inside these tools.
 
 `scoring.jl` has the reading, matching and rendering code these three tools share.
+
+`tools/benchmark/run_development.sh` runs a prompt with both models of the pair over the three development samples, and `score_development.sh` scores each of those runs and the pair.
 
 ## Evaluation priorities
 
@@ -190,15 +178,15 @@ Because positives assert spans, scoring is layered. Two producers can agree on t
 
 ## Answering by rule
 
-Some blocks don't need a model or a person to decide them, because their answer follows from their shape. In the `decomposition` population there are three such kinds:
+Some blocks don't need a model or a person to decide them, because their answer follows from their shape. `tools/benchmark/rules.jl` has three rules for the `decomposition` population, each answering negative:
 
-- supplement blocks that are only a heading, like FOUET's `FOUET. Ajoutez :` (5,098 blocks);
-- supplement blocks whose whole addition is an etymology, introduced by `ÉTYM.`;
-- blocks that consist only of labels.
+- `heading_only_supplement`: a supplement block that is only its heading, such as FOUET's `FOUET. Ajoutez :`, a bare `NOËL.`, or a heading with nothing else but labels.
+- `supplement_etymology`: a supplement block whose whole addition is an etymology, in either order, `X. Ajoutez : - ÉTYM.` or `X. - ÉTYM. Ajoutez :`, unless another section such as `- REM.` follows it.
+- `labels_only`: a block that is nothing but its markers, such as `Fig.` or `Absolument.`. It also covers a block with no text at all, which happens when the block is only a citation. The name says less than the rule does, but renaming it in the middle of the population run would split its records under two names.
 
-The answer for each is negative, and in the population run these blocks go to the rule instead of the models.
+Over A–C the rules decide 3,011 blocks, 5.8% of the subset.
 
-A rule is checked like any other method. Its predictions are saved to a run directory in the usual format, the blocks it covers are authored by hand anyway when they turn up in a gold sample, and `score.jl` reports how often it was wrong. It also catches blocks that only look like they fit: an early pilot block appeared to have an empty target, though the text around it read like a definition, and an unchecked rule would have marked it negative without anyone noticing.
+A rule is checked like any other method. Its answers are records like a model's, inside each model's run, and the blocks it covers are authored by hand anyway when they turn up in a gold sample, so `score.jl` reports how often it was wrong. On the 300 development blocks the rules decide 19, all of them negative in the gold. Checking is what catches blocks that only look like they fit. A block whose target is empty can still sit next to text that reads like a definition, because a block that is only a citation has its text in the citation, and the citation isn't part of the target.
 
 The alternative, removing such blocks from the population, is more expensive. It needs a new population version and a redraw of every sample already taken from it. It also retires records: a record for a block that has left the population no longer applies, so narrowing a population is a way to retire records on purpose.
 
@@ -216,9 +204,12 @@ tools/benchmark/
 	adjudicate_sample.jl
 	render_gold.jl
 	predict.jl
+	rules.jl
 	ollama.jl
 	anthropic.jl
 	run_population_subset.sh
+	run_development.sh
+	score_development.sh
 	scoring.jl
 	score.jl
 	compare_runs.jl
@@ -237,10 +228,10 @@ Anything in `tools/` is re-runnable and writes under `benchmark/`; *What the rep
 
 **`voice_variant` is merged.** A pronominal form is a form like any other, and the distinction is recoverable from the form afterward.
 
-**`rubrique_indent` is split for `decomposition`.** Its population excludes blocks in HISTORIQUE and ÉTYMOLOGIE rubriques, which host century markers, etymological argument, and language-form lists rather than cited usage. The predicate keys on the single rubrique name the census assigns each block; whether that is always the right one where rubriques nest has not been confirmed with an XML-aware traversal. A supplement block whose addition is an etymology stays in the population, because its rubrique is SUPPLÉMENT AU DICTIONNAIRE; such blocks are recorded negative for now.
+**`rubrique_indent` is split for `decomposition`.** Its population excludes blocks in HISTORIQUE and ÉTYMOLOGIE rubriques, which host century markers, etymological argument, and language-form lists rather than cited usage. The predicate keys on the single rubrique name the census assigns each block; whether that is always the right one where rubriques nest has not been confirmed with an XML-aware traversal. A supplement block whose addition is an etymology stays in the population, because its rubrique is SUPPLÉMENT AU DICTIONNAIRE; such blocks are answered negative by rule (see *Answering by rule*).
 
 ## Open questions
 
-**Whether a contextual-restriction pass should exist.** The `En parlant de` family is systematically untagged in the source rather than inconsistently tagged, which makes it a different phenomenon from the bare qualification markers. It is also what the README's flagship example promises. It is scope-shaped and so does not affect closure.
+**Whether a contextual-restriction pass should exist.** The `En parlant de` family is systematically untagged in the source, which makes it a different phenomenon from the bare qualification markers. It's also what the README's flagship example promises.
 
 **Whether the marker span carries its trailing separator.** Token-range selection trims trailing commas from a marker, which is right for a form and may be wrong for a marker, depending on what the normalization tables key on.
