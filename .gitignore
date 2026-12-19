@@ -7,7 +7,6 @@ data/output/
 env/
 .meta
 temp/
-Manifest.toml
 bak/
 .DS_Store
 test/reports/
