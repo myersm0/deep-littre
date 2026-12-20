@@ -59,6 +59,10 @@ function settings()
 			help = "seconds to wait for one answer, including loading the model"
 			arg_type = Float64
 			default = 1800.0
+		"--answer-order"
+			help = "order of the answer's properties: nodes-first, as in every run " *
+				"before this option, or outcome-first, as in the prompt's examples"
+			default = "nodes-first"
 		"--think"
 			help = "ollama only: on, off, low, medium, high, or model-default; " *
 				"gpt-oss takes only the levels"
@@ -168,27 +172,46 @@ end
 
 # ===== the model's answer =====
 
-const answer_schema = Dict(
-	"type" => "object",
-	"properties" => Dict(
-		"outcome" => Dict(
-			"type" => "string", "enum" => ["positive", "negative", "unresolved"],
+struct NodesFirst end
+struct OutcomeFirst end
+
+const answer_orders = Dict("nodes-first" => NodesFirst(), "outcome-first" => OutcomeFirst())
+
+function answer_order(name::AbstractString)
+	haskey(answer_orders, name) ||
+		error("--answer-order must be one of $(join(sort(collect(keys(answer_orders))), ", "))")
+	return answer_orders[name]
+end
+
+function check_answer_order(arguments)
+	answer_order(arguments["answer-order"])
+	return nothing
+end
+
+# NamedTuples keep their order when written, where JSON.jl sorts a Dict's keys;
+# keywords stay alphabetical so that nodes-first sends what earlier runs sent
+const outcome_schema = (enum = ["positive", "negative", "unresolved"], type = "string")
+
+const nodes_schema = (
+	items = (
+		properties = (
+			forms = (items = (type = "string",), type = "array"),
+			gloss = (type = "string",),
 		),
-		"nodes" => Dict(
-			"type" => "array",
-			"items" => Dict(
-				"type" => "object",
-				"properties" => Dict(
-					"forms" => Dict(
-						"type" => "array", "items" => Dict("type" => "string"),
-					),
-					"gloss" => Dict("type" => "string"),
-				),
-				"required" => ["forms", "gloss"],
-			),
-		),
+		required = ["forms", "gloss"],
+		type = "object",
 	),
-	"required" => ["outcome", "nodes"],
+	type = "array",
+)
+
+answer_properties(::NodesFirst) = (nodes = nodes_schema, outcome = outcome_schema)
+
+answer_properties(::OutcomeFirst) = (outcome = outcome_schema, nodes = nodes_schema)
+
+answer_schema(order) = (
+	properties = answer_properties(order),
+	required = ["outcome", "nodes"],
+	type = "object",
 )
 
 struct UnusableAnswer <: Exception
@@ -461,6 +484,7 @@ function run_header(backend, arguments, manifest, prompt::Prompt)::Dict{String, 
 		"prompt_path" => relpath(abspath(prompt.path), repository_root),
 		"prompt_sha256" => prompt.sha256,
 		"decision_procedure" => decision_procedure(backend, arguments, prompt),
+		"answer_order" => arguments["answer-order"],
 	)
 	return merge(common, backend_settings(backend, arguments))
 end
@@ -468,13 +492,20 @@ end
 decision_procedure(backend, arguments, prompt::Prompt) =
 	"$(backend_name(backend))/$(arguments["model"])/$(prompt.name)"
 
+# what runs started before a setting was recorded used
+const unrecorded_settings = Dict{String, Any}("answer_order" => "nodes-first")
+
+function recorded_setting(existing, key)
+	return get(existing, key, get(unrecorded_settings, key, nothing))
+end
+
 function open_run!(run_dir::AbstractString, header::Dict{String, Any})
 	mkpath(run_dir)
 	path = joinpath(run_dir, "run.toml")
 	if isfile(path)
 		existing = TOML.parsefile(path)
 		changed = [
-			key for key in keys(header) if get(existing, key, nothing) != header[key]
+			key for key in keys(header) if recorded_setting(existing, key) != header[key]
 		]
 		isempty(changed) || error(
 			"$(run_dir) was started with different settings ($(join(changed, ", "))); " *
@@ -716,6 +747,7 @@ function main()
 		arguments["max-answer-tokens"], default_answer_tokens(backend),
 	)
 	check_settings(backend, arguments)
+	check_answer_order(arguments)
 	prices = model_prices(backend, arguments["model"])
 	prompt = read_prompt(arguments["prompt"])
 	run_dir = something(

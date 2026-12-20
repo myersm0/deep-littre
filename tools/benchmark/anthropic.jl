@@ -56,12 +56,10 @@ strict_schema(value) = value
 
 strict_schema(values::AbstractVector) = map(strict_schema, values)
 
-function strict_schema(schema::AbstractDict)
-	strict = Dict{String, Any}(key => strict_schema(value) for (key, value) in schema)
-	if get(schema, "type", nothing) == "object"
-		strict["additionalProperties"] = false
-	end
-	return strict
+function strict_schema(schema::NamedTuple)
+	strict = map(strict_schema, schema)
+	get(schema, :type, nothing) == "object" || return strict
+	return merge((additionalProperties = false,), strict)
 end
 
 text_block(text) = Dict{String, Any}("type" => "text", "text" => text)
@@ -81,7 +79,8 @@ function request_body(::Anthropic, arguments, messages)::String
 	system, turns = anthropic_conversation(messages)
 	output_config = Dict{String, Any}(
 		"format" => Dict(
-			"type" => "json_schema", "schema" => strict_schema(answer_schema),
+			"type" => "json_schema",
+			"schema" => strict_schema(answer_schema(answer_order(arguments["answer-order"]))),
 		),
 	)
 	if arguments["effort"] != "model-default"

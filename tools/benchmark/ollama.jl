@@ -38,7 +38,7 @@ function request_body(::Ollama, arguments, messages)::String
 		"model" => arguments["model"],
 		"messages" => messages,
 		"stream" => false,
-		"format" => answer_schema,
+		"format" => answer_schema(answer_order(arguments["answer-order"])),
 		"options" => Dict(
 			"temperature" => arguments["temperature"],
 			"seed" => arguments["seed"],
