@@ -5,10 +5,16 @@ set -euo pipefail
 source_dir=$1
 sample=${2:-benchmark/samples/decomposition_population_n244769_seed20260906_abc}
 prompt=prompts/decomposition/v7.toml
+runs=(
+	"qwen4:35b-a3b outcome-first"
+	"gemma4:31b nodes-first"
+)
 
-for model in qwen4:35b-a3b gemma4:31b; do
+for run in "${runs[@]}"; do
+	read -r model order <<< "$run"
 	julia --project=. tools/benchmark/predict.jl "$source_dir" "$sample" "$prompt" \
 		--model "$model" \
+		--answer-order "$order" \
 		--think on \
 		--max-answer-tokens 16384 \
 		--context-length 32768 \
