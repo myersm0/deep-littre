@@ -499,28 +499,62 @@ function recorded_setting(existing, key)
 	return get(existing, key, get(unrecorded_settings, key, nothing))
 end
 
-function open_run!(run_dir::AbstractString, header::Dict{String, Any})
+function check_settings_unchanged(run_dir, existing, header)
+	changed = [
+		key for key in keys(header) if recorded_setting(existing, key) != header[key]
+	]
+	isempty(changed) || error(
+		"$(run_dir) was started with different settings ($(join(changed, ", "))); " *
+		"use another --output",
+	)
+	return nothing
+end
+
+# a different model is a different method; anything else in the environment only warns
+const refused_environment_changes = ("model_digest",)
+
+function check_environment(run_dir, existing, environment)
+	changed = [
+		key for key in keys(environment)
+		if haskey(existing, key) && existing[key] != environment[key]
+	]
+	refused = filter(in(refused_environment_changes), changed)
+	isempty(refused) || error(
+		"$(run_dir) was started with a different $(join(refused, " and ")); " *
+		"use another --output",
+	)
+	for key in changed
+		println(
+			"warning: $(run_dir) was started with $(key) $(existing[key]), ",
+			"now $(environment[key])",
+		)
+	end
+	return nothing
+end
+
+function open_run!(
+	run_dir::AbstractString, header::Dict{String, Any}, environment::Dict{String, Any}
+)
 	mkpath(run_dir)
 	path = joinpath(run_dir, "run.toml")
 	if isfile(path)
 		existing = TOML.parsefile(path)
-		changed = [
-			key for key in keys(header) if recorded_setting(existing, key) != header[key]
-		]
-		isempty(changed) || error(
-			"$(run_dir) was started with different settings ($(join(changed, ", "))); " *
-			"use another --output",
-		)
-		return nothing
+		check_settings_unchanged(run_dir, existing, header)
+		check_environment(run_dir, existing, environment)
+	else
+		open(path, "w") do io
+			TOML.print(io, merge(header, environment, Dict(
+				"started_utc" => string(now(UTC)),
+				"repository_commit" => git_value(`git rev-parse HEAD`),
+				"repository_dirty" => !isempty(git_value(`git status --porcelain`)),
+				"julia_version" => string(VERSION),
+			)); sorted = true)
+		end
 	end
-	open(path, "w") do io
-		TOML.print(io, merge(header, Dict(
-			"started_utc" => string(now(UTC)),
-			"repository_commit" => git_value(`git rev-parse HEAD`),
-			"repository_dirty" => !isempty(git_value(`git status --porcelain`)),
-			"julia_version" => string(VERSION),
-		)); sorted = true)
-	end
+	append_line(joinpath(run_dir, "starts.jsonl"), JSON.json(merge(environment, Dict(
+		"started_utc" => string(now(UTC)),
+		"repository_commit" => git_value(`git rev-parse HEAD`),
+	))))
 	return nothing
 end
 
@@ -757,7 +791,11 @@ function main()
 			"$(prompt_tag(prompt))__$(model_tag(arguments["model"]))",
 		),
 	)
-	open_run!(run_dir, run_header(backend, arguments, manifest, prompt))
+	open_run!(
+		run_dir,
+		run_header(backend, arguments, manifest, prompt),
+		run_environment(backend, arguments),
+	)
 	records_path = joinpath(run_dir, "records.jsonl")
 	responses_path = joinpath(run_dir, "responses.jsonl")
 

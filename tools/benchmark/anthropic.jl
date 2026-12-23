@@ -24,6 +24,8 @@ backend_settings(::Anthropic, arguments) = Dict{String, Any}(
 	"effort" => arguments["effort"],
 )
 
+run_environment(::Anthropic, arguments) = Dict{String, Any}()
+
 # ===== price =====
 
 struct Prices

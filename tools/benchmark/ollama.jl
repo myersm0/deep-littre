@@ -33,6 +33,34 @@ backend_settings(::Ollama, arguments) = Dict{String, Any}(
 
 model_prices(::Ollama, model) = nothing
 
+api_root(endpoint::AbstractString) = replace(endpoint, r"/api/chat/?$" => "")
+
+function ollama_get(arguments, path::AbstractString)
+	output = IOBuffer()
+	Downloads.request(
+		api_root(arguments["endpoint"]) * path;
+		output = output,
+		timeout = 60.0,
+		downloader = downloader,
+	)
+	return JSON.parse(String(take!(output)))
+end
+
+# ollama lists a model given without a tag under :latest
+installed_names(model::AbstractString) =
+	occursin(':', model) ? [model] : [model, "$(model):latest"]
+
+function run_environment(::Ollama, arguments)::Dict{String, Any}
+	models = ollama_get(arguments, "/api/tags")["models"]
+	names = installed_names(arguments["model"])
+	index = findfirst(entry -> entry["name"] in names, models)
+	isnothing(index) && error("ollama: $(arguments["model"]) is not installed")
+	return Dict{String, Any}(
+		"ollama_version" => ollama_get(arguments, "/api/version")["version"],
+		"model_digest" => models[index]["digest"],
+	)
+end
+
 function request_body(::Ollama, arguments, messages)::String
 	body = Dict{String, Any}(
 		"model" => arguments["model"],
