@@ -40,15 +40,17 @@ The producer selects exact substrings in projected text. The harness requires ea
 
 A producer that has already located its selection may pass the `ProjectedSpan` itself, and the harness checks only that it is a valid span of the target. Text occurring more than once in a block, a form that recurs or a short residual like `;`, can't be selected uniquely as a string, and a model-driven producer meets that routinely. Projected spans are positions in the classification surface the producer was shown, not source coordinates.
 
-Structural assertions therefore store projected node, form, gloss, and residual intervals. A structural selection may name several forms. Disjoint selections represent separately printed forms; repeated selection of one surface span is permitted only when every coincident form carries a distinct editorial value. Scope assertions store projected marker and target intervals. Current raw spans are reconstructed only when a valid record is applied.
+Structural assertions therefore store projected node, form, gloss, and residual intervals. A structural selection may name several forms and, in `decomposition`, several glosses, which must be disjoint and in source order. Disjoint selections represent separately printed forms; repeated selection of one surface span is permitted only when every coincident form carries a distinct editorial value. Scope assertions store projected marker and target intervals. Current raw spans are reconstructed only when a valid record is applied.
 
 ## Structural decisions
 
-`sublemma` and `voice_variant` are exhaustive structural alternatives. A positive answer must provide a complete partition of source-visible projected text into asserted node spans and residual spans. Negative and unresolved answers carry no assertions. `decomposition` is authored under the same geometry and exhaustiveness rules, emitting `CitedForm` nodes, but is not a structural alternative for closure.
+`sublemma` and `voice_variant` are exhaustive structural alternatives. A positive answer must provide a complete partition of source-visible projected text into asserted node spans and residual spans. Negative and unresolved answers carry no assertions. `decomposition` is authored under the same exhaustiveness rules, emitting `CitedForm` nodes, but is not a structural alternative for closure, and its nodes nest differently.
 
 Crossing or coincident structural claims and constituents outside their node fail closed. Form constituents are the one exception: coincident forms are valid as distinct editorial readings of the same printed surface, as in *Enfanter une âme en ou à Jésus-Christ*, where two readings share every printed byte. Partially overlapping form spans fail closed.
 
-Nodes nest by geometry, but not into one another's constituents: a node whose span lies inside another node's form or gloss fails closed. Nesting is expressible only where the inner node falls in the part of the outer node that the outer's own constituents do not claim.
+In `sublemma` and `voice_variant`, nodes nest by geometry, but not into one another's constituents: a node whose span lies inside another node's form or gloss fails closed. Nesting is expressible only where the inner node falls in the part of the outer node that the outer's own constituents do not claim.
+
+In `decomposition` it is the other way round. Two nodes are either disjoint, or one lies entirely inside a single gloss of the other. The gloss must have words outside the inner node, because a node that takes up a whole gloss is that gloss mistaken for a second form. A stored record is held to the same rules when it is read back.
 
 ## Scope decisions
 
@@ -65,7 +67,7 @@ A decision the harness will not commit is returned as a `ReviewItem` carrying on
 - `schema_violation` — the decision's shape does not fit the pass: assertions on a non-positive outcome, a scope from a structural pass, a second target for one marker, no decision procedure, and the like
 - `ineligible_target` — the block is outside the pass's population
 - `unmappable_selection` — a selection has no match, or more than one, in the projected text
-- `structural_conflict` — node spans cross, coincide, lie inside another node's constituent, or collide with a span another pass has already claimed
+- `structural_conflict` — node spans cross, coincide, nest where the pass doesn't allow it, or collide with a span another pass has already claimed
 - `constituent_escapes_node` — a form or gloss lies outside its node
 - `residual_overlaps_node`, `residuals_overlap` — a residual is not disjoint from a node or from another residual
 - `incomplete_partition` — an exhaustive claim leaves source-visible text unaccounted for

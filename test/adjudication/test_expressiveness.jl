@@ -54,9 +54,9 @@ using DeepLittre.Resolve: resolve
 			residuals = ["Familièrement."],
 		)) == "schema_violation"
 
-		# Only `form` and `gloss` are constructible, and a node carries at most one gloss. There is
-		# no third constituent name and no authoring surface that could supply one.
-		@test fieldnames(FormSelection) == (:node, :forms, :gloss)
+		# Only `form` and `gloss` are constructible, and only `decomposition` takes several glosses.
+		# There is no third constituent name and no authoring surface that could supply one.
+		@test fieldnames(FormSelection) == (:node, :forms, :glosses)
 	end
 
 	@testset "nodes nest by geometry and may not cross" begin

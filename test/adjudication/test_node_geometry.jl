@@ -1,14 +1,21 @@
 using DeepLittre.Source: read_corpus
 using DeepLittre.Census: census
-using DeepLittre.Adjudication: Harness, Store, present, commit!, Decision, FormSelection,
-	ReviewItem, decomposition_pass, eligible
+using DeepLittre.Adjudication: Harness, Store, present, commit!, check!, with, Decision,
+	FormSelection, ReviewItem, StoreIntegrityError, NodeAssertion, Constituent,
+	decomposition_pass, sublemma_pass, eligible
 
-@testset "nodes of one answer do not share or nest" begin
+@testset "how the nodes of one answer may meet" begin
 	directory = mktempdir()
 	write(joinpath(directory, "a.xml"), """<?xml version="1.0" encoding="UTF-8"?>
 <xmlittre><entree terme="SOUPIR"><entete><nature>s. m.</nature></entete><corps><variante>
 <indent>Rendre le dernier soupir, les derniers soupirs, mourir.</indent>
 <indent>Pousser un soupir, soupirer. Un soupir de soulagement.</indent>
+</variante></corps></entree>
+<entree terme="BOUE"><entete><nature>s. f.</nature></entete><corps><variante>
+<indent>Traîner dans la boue, traîner dans les rues boueuses. Fig. diffamer.</indent>
+</variante></corps></entree>
+<entree terme="AIR"><entete><nature>s. m.</nature></entete><corps><variante>
+<indent>Air confiné, désigne, par opposition à air libre, l'air des enceintes.</indent>
 </variante></corps></entree></xmlittre>""")
 	documents = read_corpus(directory)
 	corpus = census(documents)
@@ -23,9 +30,13 @@ using DeepLittre.Adjudication: Harness, Store, present, commit!, Decision, FormS
 
 	whole = "Rendre le dernier soupir, les derniers soupirs, mourir."
 	tail = "les derniers soupirs, mourir."
-	rejection(decision, item = shared) =
+	committed(item, selections; pass = decomposition_pass) = commit!(
+		harness, pass, item, Decision(:positive; exhaustive = true, selections);
+		decision_procedure = "test",
+	)
+	rejection(decision, item = shared; pass = decomposition_pass) =
 		try
-			commit!(harness, decomposition_pass, item, decision; decision_procedure = "test")
+			commit!(harness, pass, item, decision; decision_procedure = "test")
 			nothing
 		catch failure
 			failure isa ReviewItem || rethrow()
@@ -73,5 +84,101 @@ using DeepLittre.Adjudication: Harness, Store, present, commit!, Decision, FormS
 			decision_procedure = "test",
 		)
 		@test length(record.assertions) == 2
+	end
+
+	boue = "Traîner dans la boue, traîner dans les rues boueuses. Fig. diffamer."
+	two_glosses(glosses) = [FormSelection(boue, "Traîner dans la boue", glosses)]
+	boue_glosses = ["traîner dans les rues boueuses.", "diffamer."]
+
+	@testset "a form may have two glosses, with a label between them" begin
+		item = present(harness, decomposition_pass, block_containing("Traîner"))
+		record = committed(item, two_glosses(boue_glosses))
+		names = [part.name for part in only(record.assertions).constituents]
+		@test names == ["form", "gloss", "gloss"]
+		@test check!(harness, record) == :valid
+	end
+
+	@testset "glosses must be in order and disjoint" begin
+		item = present(harness, decomposition_pass, block_containing("Traîner"))
+		for glosses in (
+			reverse(boue_glosses),
+			["traîner dans les rues boueuses. Fig.", "Fig. diffamer."],
+		)
+			failure = rejection(
+				Decision(:positive; exhaustive = true, selections = two_glosses(glosses)),
+				item,
+			)
+			@test failure isa ReviewItem
+			@test failure.category == "schema_violation"
+		end
+	end
+
+	@testset "a pass the build reads still takes one gloss" begin
+		item = present(harness, sublemma_pass, block_containing("Traîner"))
+		failure = rejection(
+			Decision(:positive; exhaustive = true, selections = two_glosses(boue_glosses)),
+			item; pass = sublemma_pass,
+		)
+		@test failure isa ReviewItem
+		@test occursin("at most one gloss", failure.detail)
+	end
+
+	air = "Air confiné, désigne, par opposition à air libre, l'air des enceintes."
+	air_gloss = "désigne, par opposition à air libre, l'air des enceintes."
+	with_inner(inner...) =
+		[FormSelection(air, "Air confiné", air_gloss), FormSelection(inner...)]
+
+	@testset "a form may sit inside another form's gloss" begin
+		item = present(harness, decomposition_pass, block_containing("Air confiné"))
+		for selections in (
+			with_inner("air libre", "air libre"),
+			reverse(with_inner("air libre", "air libre")),
+			with_inner("air libre, l'air des enceintes.", "air libre", "l'air des enceintes."),
+		)
+			record = committed(item, selections)
+			@test length(record.assertions) == 2
+			@test check!(harness, record) == :valid
+		end
+	end
+
+	@testset "a form inside a gloss must leave some of it over" begin
+		item = present(harness, decomposition_pass, block_containing("Air confiné"))
+		for whole_gloss in (air_gloss, chop(air_gloss))
+			failure = rejection(
+				Decision(
+					:positive;
+					exhaustive = true,
+					selections = with_inner(whole_gloss, whole_gloss),
+				),
+				item,
+			)
+			@test failure isa ReviewItem
+			@test failure.category == "structural_conflict"
+			@test occursin("takes up the whole gloss", failure.detail)
+		end
+	end
+
+	@testset "a form may not sit inside another form or cross a gloss's edge" begin
+		item = present(harness, decomposition_pass, block_containing("Air confiné"))
+		for inner in ("confiné", "confiné, désigne")
+			failure = rejection(
+				Decision(:positive; exhaustive = true, selections = with_inner(inner, inner)),
+				item,
+			)
+			@test failure isa ReviewItem
+			@test failure.category == "structural_conflict"
+		end
+	end
+
+	@testset "a stored record is held to the same rules" begin
+		item = present(harness, decomposition_pass, block_containing("Air confiné"))
+		record = committed(item, with_inner("air libre", "air libre"))
+		outer = first(record.assertions)
+		gloss = last(outer.constituents)
+		whole_gloss = NodeAssertion(
+			"inner", outer.node_type, gloss.span, [Constituent("form", gloss.span)],
+		)
+		tampered = with(record; assertions = [outer, whole_gloss])
+		@test_throws StoreIntegrityError check!(harness, tampered)
 	end
 end

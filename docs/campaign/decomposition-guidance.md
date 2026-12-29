@@ -94,7 +94,11 @@ When several forms pair, in order, with the parts of one gloss, as in `A, B, c'e
 
 A bare headword can be one of those forms when the text gives it as a shortened alternative of another form. In MOUCHE, `Mouche à miel` and `mouche` share the gloss `abeille.`, so they are one node with two forms, and the following `Élever des mouches.` is a node of its own.
 
-A gloss belongs to one node. Two nodes can't share a gloss, a node can't sit inside another node's span, its gloss included, and a form can't overlap its own node's gloss. The harness rejects all three.
+A gloss belongs to one node. Two nodes can't share a gloss, and a form can't overlap its own node's gloss.
+
+A form can have more than one gloss. BOUE's `Traîner dans la boue, traîner dans les rues boueuses. Fig. diffamer.` is one node with two glosses, `traîner dans les rues boueuses.` and `diffamer.` The label between them belongs to neither.
+
+A node can sit inside another node's gloss, but nowhere else inside another node. In AIR's `Air confiné, désigne, par opposition à air libre, l'air des enceintes…`, `air libre` is a form of its own inside the gloss of `Air confiné`. A node can't take up the whole gloss. A mere use of the headword inside a gloss still isn't marked, as with `au plus` in PLUS below.
 
 Elliptical coordination is one form. LIVRE's `chanter, accompagner, lire la musique à livre ouvert` expresses three locutions, and only the last is written out in full. The others would need discontiguous spans, which the harness can't express. Record the whole coordinated phrase as a single form, which captures the text verbatim without asserting how it distributes. This isn't the RENVERSÉ shape, where each form is written out and is its own span.
 

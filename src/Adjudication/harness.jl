@@ -137,7 +137,11 @@ const Selection = Union{String, ProjectedSpan}
 
 as_selection(text::AbstractString)::Selection = String(text)
 as_selection(span::ProjectedSpan)::Selection = span
-as_selection(::Nothing) = nothing
+
+as_selections(::Nothing) = Selection[]
+as_selections(chosen::Union{AbstractString, ProjectedSpan}) =
+	Selection[as_selection(chosen)]
+as_selections(chosen::Vector) = Selection[as_selection(choice) for choice in chosen]
 
 struct FormReading
 	selection::Selection
@@ -150,25 +154,25 @@ end
 struct FormSelection
 	node::Selection
 	forms::Vector{FormReading}
-	gloss::Union{Nothing, Selection}
+	glosses::Vector{Selection}
 	function FormSelection(
 		node::Union{AbstractString, ProjectedSpan},
 		forms::Vector{FormReading},
-		gloss = nothing,
+		glosses = nothing,
 	)
-		return new(as_selection(node), forms, as_selection(gloss))
+		return new(as_selection(node), forms, as_selections(glosses))
 	end
 end
 
 FormSelection(
 	node::Union{AbstractString, ProjectedSpan},
 	form::Union{AbstractString, ProjectedSpan},
-	gloss = nothing,
-) = FormSelection(node, FormReading[FormReading(form)], gloss)
+	glosses = nothing,
+) = FormSelection(node, FormReading[FormReading(form)], glosses)
 
 FormSelection(
-	node::Union{AbstractString, ProjectedSpan}, forms::Vector, gloss = nothing,
-) = FormSelection(node, FormReading[FormReading(form) for form in forms], gloss)
+	node::Union{AbstractString, ProjectedSpan}, forms::Vector, glosses = nothing,
+) = FormSelection(node, FormReading[FormReading(form) for form in forms], glosses)
 
 struct ScopeSelection
 	marker::String
@@ -508,40 +512,74 @@ function validate_geometry(
 			)
 		end
 	end
+	conflict = nesting_error(item.projection.text, assertions)
+	isnothing(conflict) || reject(item, pass, "structural_conflict", conflict)
+	return nothing
+end
+
+function nesting_error(
+	text::AbstractString, assertions::Vector{NodeAssertion},
+)::Union{Nothing, String}
 	for outer in assertions, inner in assertions
 		outer === inner && continue
-		for constituent in outer.constituents
-			if projected_covers(constituent.span, inner.span)
-				reject(
-					item, pass, "structural_conflict",
-					"a node lies inside the $(constituent.name) of another node",
-				)
-			end
-		end
-	end
-	for outer in eachindex(assertions), inner in (outer + 1):lastindex(assertions)
-		for left in assertions[outer].constituents
-			for right in assertions[inner].constituents
-				projected_overlaps(left.span, right.span) || continue
-				reject(
-					item, pass, "structural_conflict",
-					"a $(left.name) of one node overlaps a $(right.name) of another node",
-				)
-			end
-		end
-	end
-	nodes_may_nest(pass.node_type) && return nothing
-	for outer in assertions, inner in assertions
-		outer === inner && continue
-		if projected_covers(outer.span, inner.span)
-			reject(item, pass, "structural_conflict", "a node lies inside another node")
-		end
+		conflict = pair_conflict(outer.node_type, text, outer, inner)
+		isnothing(conflict) || return conflict
 	end
 	return nothing
 end
 
-nodes_may_nest(::Union{Nothing, NodeType}) = true
-nodes_may_nest(::CitedForm) = false
+pair_conflict(::NodeType, text, outer::NodeAssertion, inner::NodeAssertion) =
+	constituent_conflict(outer, inner)
+
+function pair_conflict(
+	::CitedForm, text, outer::NodeAssertion, inner::NodeAssertion,
+)::Union{Nothing, String}
+	projected_disjoint(outer.span, inner.span) && return nothing
+	# judged when the pair comes round the other way
+	isnothing(enclosing_gloss(inner, outer)) || return nothing
+	gloss = enclosing_gloss(outer, inner)
+	if isnothing(gloss)
+		return something(
+			constituent_conflict(outer, inner), "a node lies inside another node",
+		)
+	end
+	has_words_outside(text, gloss.span, inner.span) ||
+		return "a node takes up the whole gloss of another node"
+	return nothing
+end
+
+function enclosing_gloss(
+	outer::NodeAssertion, inner::NodeAssertion,
+)::Union{Nothing, Constituent}
+	index = findfirst(outer.constituents) do constituent
+		return constituent.name == "gloss" &&
+			projected_covers(constituent.span, inner.span)
+	end
+	isnothing(index) && return nothing
+	return outer.constituents[index]
+end
+
+function has_words_outside(
+	text::AbstractString, outer::ProjectedSpan, inner::ProjectedSpan,
+)::Bool
+	before = SubString(text, outer.start_byte, prevind(text, inner.start_byte))
+	after = SubString(text, inner.end_byte, prevind(text, outer.end_byte))
+	return any(character -> isletter(character) || isdigit(character), before * after)
+end
+
+function constituent_conflict(
+	outer::NodeAssertion, inner::NodeAssertion,
+)::Union{Nothing, String}
+	for constituent in outer.constituents
+		projected_covers(constituent.span, inner.span) &&
+			return "a node lies inside the $(constituent.name) of another node"
+	end
+	for left in outer.constituents, right in inner.constituents
+		projected_overlaps(left.span, right.span) &&
+			return "a $(left.name) of one node overlaps a $(right.name) of another node"
+	end
+	return nothing
+end
 
 function target_block!(
 	harness::Harness, record::ExaminationRecord, pass::PassDefinition,
@@ -688,14 +726,31 @@ function form_pair_error(first_form, second_form)::Union{Nothing, String}
 	return nothing
 end
 
-function constituent_shape_error(constituents)::Union{Nothing, String}
+takes_several_glosses(::NodeType) = false
+takes_several_glosses(::CitedForm) = true
+
+function gloss_shape_error(node_type::NodeType, glosses)::Union{Nothing, String}
+	if length(glosses) > 1 && !takes_several_glosses(node_type)
+		return "a $(node_type_name(node_type)) node may carry at most one gloss"
+	end
+	for (earlier, later) in zip(glosses, Iterators.drop(glosses, 1))
+		projected_overlaps(earlier.span, later.span) &&
+			return "the glosses of one node must be disjoint"
+		earlier.span.start_byte > later.span.start_byte &&
+			return "glosses must be supplied in source order"
+	end
+	return nothing
+end
+
+function constituent_shape_error(
+	node_type::NodeType, constituents,
+)::Union{Nothing, String}
 	if any(item -> item.name ∉ ("form", "gloss"), constituents)
 		return "unknown constituent name"
 	end
 	glosses = filter(item -> item.name == "gloss", constituents)
-	if length(glosses) > 1
-		return "a form-bearing node may carry at most one gloss"
-	end
+	gloss_error = gloss_shape_error(node_type, glosses)
+	isnothing(gloss_error) || return gloss_error
 	if any(item -> item.name != "form" && !isnothing(item.value), constituents)
 		return "only form constituents may carry an editorial value"
 	end
@@ -736,11 +791,13 @@ function build_assertions(
 			)
 			for form in selection.forms
 		]
-		if !isnothing(selection.gloss)
-			gloss = resolve_selection(item, pass, selection.gloss, "gloss")
-			push!(constituents, Constituent("gloss", gloss))
+		for gloss in selection.glosses
+			push!(
+				constituents,
+				Constituent("gloss", resolve_selection(item, pass, gloss, "gloss")),
+			)
 		end
-		geometry_error = constituent_shape_error(constituents)
+		geometry_error = constituent_shape_error(pass.node_type, constituents)
 		if !isnothing(geometry_error)
 			reason = geometry_error
 			reject(item, pass, "schema_violation", reason)
@@ -1004,7 +1061,9 @@ function validate_record_shape(
 	for assertion in assertions
 		valid_projected_span(text, assertion.span) ||
 			integrity_error(record, "has an invalid node span $(assertion.span)")
-		geometry_error = constituent_shape_error(assertion.constituents)
+		geometry_error = constituent_shape_error(
+			assertion.node_type, assertion.constituents,
+		)
 		isnothing(geometry_error) ||
 			integrity_error(record, "has invalid form constituents: $(geometry_error)")
 		for constituent in assertion.constituents
@@ -1024,6 +1083,8 @@ function validate_record_shape(
 		projected_laminar(left, right) ||
 			integrity_error(record, "has crossing node spans")
 	end
+	conflict = nesting_error(text, assertions)
+	isnothing(conflict) || integrity_error(record, "has nodes that conflict: $(conflict)")
 	for residual in residuals
 		valid_projected_span(text, residual) ||
 			integrity_error(record, "has an invalid residual span $(residual)")
