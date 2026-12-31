@@ -112,7 +112,7 @@ Material that belongs to another pass may sit between a form and its gloss, or b
 
 A definition that comes before an example is residual, never the example's gloss, because it defines the headword. LAURÉ reads `Terme de numismatique. Garni, orné de laurier. Tête laurée.`: `Tête laurée.` is a form-only node, and the definition is residual.
 
-A gloss never comes before its form. Text before a form stays residual even when it defines that form rather than the headword; whether such text should become a gloss is left for a later pass through the data.
+A gloss usually comes after its form. When Littré defines first and names second, as in `On dit d'un homme qui chante mal, qu'il a une voix de coquâtre.`, the text before the form may be recorded as its gloss, but it doesn't have to be. A definition of the headword before an example is still residual.
 
 A gloss span includes its introducing formula: `c'est-à-dire`, `pour dire`, `veut dire`, `synonyme de`, and the like. In SUR's `Loger sur la rue, veut dire avoir un logement qui a vue sur la rue`, the gloss is `veut dire avoir un logement qui a vue sur la rue`. In PLUS's `Anciennement. Pour le plus, synonyme de au plus.`, the gloss is `synonyme de au plus.`, and `au plus` stays inside it, as a use of the headword inside a gloss does. Such a formula makes a gloss only when it attaches to a form. Attached to the headword, it makes a definition: RAVELIN's `Synonyme de demi-lune.` is residual, as ENLEVER's `Il se dit aussi pour accaparer.` is.
 
@@ -199,7 +199,7 @@ A record authored under version 4 is most likely to be wrong in this way:
 
 - **The headword with a determiner and nothing defining it, left residual.** It is a form, as in FRANÇAIS. This can turn a negative into a positive.
 
-Version 5 also states three things that change no answer: a gloss never comes before its form, a form can't overlap its own node's gloss, and a block that is only labels, or that has no text, is negative.
+Version 5 also states two things that change no answer: a form can't overlap its own node's gloss, and a block that is only labels, or that has no text, is negative. It first said as well that a gloss never comes before its form. Since 31 December 2026 a definition of the form printed before it may be recorded as its gloss. That allows an answer without requiring it, so no earlier record becomes wrong and the version stays 5.
 
 A record authored under version 3 is also most likely to be wrong in one of these ways:
 
