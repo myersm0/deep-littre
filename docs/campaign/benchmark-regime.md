@@ -192,35 +192,7 @@ The alternative, removing such blocks from the population, is more expensive. It
 
 ## Repository layout
 
-```text
-benchmark/
-	samples/<sample_id>/{manifest.toml, membership.tsv, surfaces.jsonl, predictions/}
-	gold/{development,protected,final}/<sample_id>/<pass>/<letter>.jsonl
-	provenance/
-
-tools/benchmark/
-	sample_population.jl
-	subset_population.jl
-	adjudicate_sample.jl
-	render_gold.jl
-	predict.jl
-	rules.jl
-	ollama.jl
-	anthropic.jl
-	run_population_subset.sh
-	run_development.sh
-	score_development.sh
-	scoring.jl
-	score.jl
-	compare_runs.jl
-	agreement.jl
-
-prompts/<pass>/
-
-scratch/
-```
-
-Anything in `tools/` is re-runnable and writes under `benchmark/`; *What the repository holds* says which of that is committed. One-off scripts, drivers for a single experiment, and their outputs go in `scratch/`, which is gitignored. A script moves into `tools/` once it is part of a method that produces published results, and is committed then.
+The samples, gold, prompts and benchmark tools are in the `deep-littre-auxiliary` repository. Its `benchmark/README.md` lists the samples and what each is for, describes the layout, and says what is committed.
 
 ## Settled
 
