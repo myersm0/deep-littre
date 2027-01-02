@@ -30,7 +30,7 @@ Named spellings and inflections raise the same concern: until the later stage ru
 
 ## Samples
 
-The three scored development samples and `decomposition_protected_003` have been rechecked against version 5 of the guidance, and every gold record in them says `human/decomposition-guidance@5`. No record of `decomposition_protected_003` changed.
+The three scored development samples and `decomposition_protected_003` were rechecked against version 5 of the guidance on 21 December 2026. Every gold record in them says `human/decomposition-guidance@5`. No record of `decomposition_protected_003` changed.
 
 None of the three development samples is protected anymore. Each has been iterated on many times while the guidance and prompts were developed, so its scores are optimistic, and each item is worth about one percentage point. `decomposition_protected_003` is the only sample that has shaped neither the guidance nor a prompt.
 
