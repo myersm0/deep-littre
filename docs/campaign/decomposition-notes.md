@@ -54,6 +54,14 @@ It was drawn before the population excluded HISTORIQUE and ÉTYMOLOGIE. 13 of it
 
 `decomposition_population_n244769_seed20260906` is the whole population in random order, and `decomposition_population_n244769_seed20260906_abc` is its 51,762 blocks whose headwords begin with A, B or C, in the same order and with the same item ids. See *Running the population in segments* in [`benchmark-regime.md`](benchmark-regime.md).
 
+Three samples are drawn from the blocks where gemma4 and qwen4 disagree on A–C, by kind of disagreement, such as *forms differ* or *only one model failed*. Opus resolves these blocks, so they are what it is tuned and judged on.
+
+`decomposition_disagreement_development_001` is 150 blocks whose headwords begin with A or B, drawn on 22 December 2026 with seed 20261222 from a frame of 1,925 disagreements. 21 of them have gold, authored under version 5.
+
+`decomposition_disagreement_protected_001` is 100 blocks whose headwords begin with C, drawn the same day with seed 20261223 from a frame of 2,142. The 98 C blocks that had already been looked at in review were left out of the frame. It was drawn with `--allow-dirty` for the same reason as 005.
+
+`decomposition_disagreement_development_002` is every disagreement between the two A–C runs after both were replayed under the present locating rules: 4,062 blocks, drawn on 1 January 2027. The 104 disagreements that belong to a protected sample were left out, so that Opus's answers on it can be read freely. It isn't gold material. It is what Opus answers for the accepted set.
+
 ## Models
 
 ### Earlier prompts
